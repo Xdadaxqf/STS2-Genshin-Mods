@@ -1,0 +1,14 @@
+[GeoTest] 岩庭守约人 hp=120 energy=4 deck=10 starter=1 cards=91 relics=18 potions=8
+[GeoTest] Token=4,Basic=2,Common=20,Uncommon=38,Rare=27
+[GeoTest] icon=(128, 128)
+[GeoTest] assets and upgrades passed
+[GeoTest] save restored deck=10 gold=150 draw=7
+[GeoTest] 打击+ 造成6点伤害。 / 造成9点伤害。
+[GeoTest] 安如磐石+ 获得15玉璋。 / 获得20玉璋。
+[GeoTest] localization passed
+[GeoTest] available=True single=91
+[GeoTest] shield and upgrade passed, enemies=1
+[GeoTest] strike dealt 7
+[GeoTest] energy=3 total damage=22
+[GeoTest] spear and jade passed, total damage=47
+[GeoTest] meteor and stun passed, energy=5 damage=122

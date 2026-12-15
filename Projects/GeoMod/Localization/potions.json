@@ -1,0 +1,18 @@
+{
+  "GEO_MOD_POTION_JADE_VIAL.title": "石珀药剂",
+  "GEO_MOD_POTION_JADE_VIAL.description": "获得25玉璋。",
+  "GEO_MOD_POTION_ESSENCE.title": "地脉精华",
+  "GEO_MOD_POTION_ESSENCE.description": "获得10岩能。",
+  "GEO_MOD_POTION_SPIRE_VIAL.title": "岩脊药剂",
+  "GEO_MOD_POTION_SPIRE_VIAL.description": "生成2根岩脊。",
+  "GEO_MOD_POTION_CHIME.title": "共鸣药剂",
+  "GEO_MOD_POTION_CHIME.description": "全部岩脊共鸣3次。",
+  "GEO_MOD_POTION_VALOR.title": "武神药剂",
+  "GEO_MOD_POTION_VALOR.description": "获得10枪势。",
+  "GEO_MOD_POTION_FOSSIL.title": "石化药剂",
+  "GEO_MOD_POTION_FOSSIL.description": "石化目标，跳过一次行动。",
+  "GEO_MOD_POTION_AMNESTY.title": "契约药剂",
+  "GEO_MOD_POTION_AMNESTY.description": "本回合违约免罚。",
+  "GEO_MOD_POTION_SOVEREIGN.title": "帝君药剂",
+  "GEO_MOD_POTION_SOVEREIGN.description": "本回合玉璋和岩元素伤害翻倍。"
+}

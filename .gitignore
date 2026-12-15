@@ -1,0 +1,7 @@
+Tools/
+Output/
+**/bin/
+**/obj/
+*.pck
+*.log
+

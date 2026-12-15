@@ -1,0 +1,57 @@
+global using MegaCrit.Sts2.Core.Models;
+global using MegaCrit.Sts2.Core.Entities.Cards;
+global using MegaCrit.Sts2.Core.Entities.Players;
+global using MegaCrit.Sts2.Core.Entities.Relics;
+global using MegaCrit.Sts2.Core.Entities.Potions;
+global using MegaCrit.Sts2.Core.Entities.Creatures;
+global using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+global using MegaCrit.Sts2.Core.Combat;
+global using MegaCrit.Sts2.Core.Commands;
+global using MegaCrit.Sts2.Core.ValueProps;
+global using STS2RitsuLib.Interop.AutoRegistration;
+global using STS2RitsuLib.Scaffolding.Content;
+using MegaCrit.Sts2.Core.Entities.Characters;
+using STS2RitsuLib.Scaffolding.Characters;
+using MegaCrit.Sts2.Core.Modding;
+using Godot;
+namespace GeoMod;
+[ModInitializer(nameof(Initialize))]
+public static class Entry {
+ public static void Initialize(){
+  STS2RitsuLib.Interop.ModTypeDiscoveryHub.RegisterModAssembly("GeoMod",typeof(Entry).Assembly);
+  GD.Print("[GeoMod] registered");
+  if(System.Environment.GetEnvironmentVariable("GEO_SMOKE")=="1")
+   Callable.From(()=>((SceneTree)Godot.Engine.GetMainLoop()).CreateTimer(12).Timeout+=Smoke.Check).CallDeferred();
+ }
+}
+[RegisterCharacter]
+public sealed class Warden:ModCharacterTemplate<Strata,Seals,Flasks>{
+ public override bool RequiresEpochAndTimeline=>false;
+ public override string CustomCharacterSelectIconPath=>"res://GeoMod/Warden.ctex";
+ public override string CustomIconTexturePath=>CustomCharacterSelectIconPath;
+ public override int StartingHp=>120;
+ public override int StartingGold=>150;
+ public override int MaxEnergy=>4;
+ public override CharacterGender Gender=>CharacterGender.Masculine;
+ public override Color NameColor=>new("e5b557");
+ public override float AttackAnimDelay=>0.12f;
+ public override float CastAnimDelay=>0.15f;
+ public override List<string> GetArchitectAttackVfx()=>["vfx/vfx_attack_slash"];
+ protected override IEnumerable<CardModel> LocalStartingDeck=>[
+ ModelDb.Card<GeoStrike>(),ModelDb.Card<GeoStrike>(),ModelDb.Card<GeoStrike>(),ModelDb.Card<GeoStrike>(),
+ ModelDb.Card<GeoGuard>(),ModelDb.Card<GeoGuard>(),ModelDb.Card<GeoGuard>(),ModelDb.Card<GeoGuard>(),ModelDb.Card<Spear01>(),ModelDb.Card<Star01>()];
+ protected override IEnumerable<RelicModel> LocalStartingRelics=>[ModelDb.Relic<Heart>()];
+}
+public sealed class Strata:TypeListCardPoolModel{
+ public override string Title=>"岩庭";
+ public override string EnergyColorName=>"regent";
+ public override string CardFrameMaterialPath=>"card_frame_orange";
+ public override Color DeckEntryCardColor=>new("e5b557");
+ public override bool IsColorless=>false;
+}
+public sealed class Seals:TypeListRelicPoolModel{public override string EnergyColorName=>"regent";}
+public sealed class Flasks:TypeListPotionPoolModel{public override string EnergyColorName=>"regent";}
+
+
+
+
