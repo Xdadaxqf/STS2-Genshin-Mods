@@ -5,7 +5,7 @@ public abstract partial class HeartLogic():SealBase(RelicRarity.Starter){
  sealed class Combat {
   public decimal Jade,Base=5,Growth,Thorn,Compound,Bonus,Armor,Climb,StarBonus,Pending,Retaliate;
   public int Pillars,Cap=3,Energy,Cost=10,Auto,Stance,Poise,Chain,Income,Echo,Gift,Wealth,Debt,Played,Done,Paid;
-  public bool Crown,Steady,Patron,Pardon,ScrollUsed,Boost,Flare,First=true;
+  public bool PendingCore,Crown,Steady,Patron,Pardon,ScrollUsed,Boost,Flare,First=true;
   public readonly List<int> Deals=[];
   public readonly HashSet<Creature> Frozen=[];
  }
@@ -59,12 +59,19 @@ public abstract partial class HeartLogic():SealBase(RelicRarity.Starter){
   var n=s.Retaliate;s.Retaliate=0;
   if(!from.IsDead)await CreatureCmd.Damage(c,from,n,ValueProp.Unpowered,Me);
  }
- async Task Add<T>() where T:CardModel{
-  if(Owner.PlayerCombatState!.Hand.Cards.Count<10)
-   await CardPileCmd.AddGeneratedCardToCombat(Battle.CreateCard<T>(Owner),PileType.Hand,Owner);
+
+
+ async Task<bool> Add<T>() where T:CardModel{
+  var hand=Owner.PlayerCombatState!.Hand;
+  if(hand.Cards.Count>=CardPile.MaxCardsInHand)return false;
+  var card=Battle.CreateCard<T>(Owner);
+  await CardPileCmd.AddGeneratedCardsToCombat([card],PileType.Hand,Owner);
+  return hand.Cards.Contains(card);
  }
  async Task Offer(){
-  if(Ready&&Me.CombatState!=null&&Battle.HittableEnemies.Count>0&&!Owner.PlayerCombatState!.Hand.Cards.Any(x=>x is Meteor))await Add<Meteor>();
+  if(Me.CombatState==null||Me.IsDead||Battle.HittableEnemies.Count==0)return;
+  if(s.PendingCore&&await Add<Core>())s.PendingCore=false;
+  if(Ready&&!Owner.PlayerCombatState!.Hand.Cards.Any(x=>x is Meteor))await Add<Meteor>();
  }
  public override async Task AfterPlayerTurnStart(PlayerChoiceContext c,Player p){
   if(p!=Owner)return;
@@ -78,7 +85,7 @@ public abstract partial class HeartLogic():SealBase(RelicRarity.Starter){
   if(e>0)await PlayerCmd.GainEnergy(e,p);
   if(e<0)await PlayerCmd.LoseEnergy(-e,p);
   Charge(2+s.Income+(Has<Moon>()?3:0));
-  await Add<Core>();await Offer();Refresh();
+  s.PendingCore=true;await Offer();Refresh();
  }
  public override async Task AfterCardPlayed(PlayerChoiceContext c,CardPlay play){
   if(play.Card.Owner!=Owner||Me.CombatState==null||Battle.HittableEnemies.Count==0)return;
@@ -94,6 +101,7 @@ public abstract partial class HeartLogic():SealBase(RelicRarity.Starter){
  }
  public override async Task BeforeSideTurnEnd(PlayerChoiceContext c,CombatSide side,IEnumerable<Creature> participants){
   if(side!=CombatSide.Player||!participants.Contains(Me)||Me.IsDead)return;
+  s.PendingCore=false;
   int failures=s.Deals.Count;s.Deals.Clear();
   if(failures>0&&!s.Pardon){
    if(Has<Scroll>()&&!s.ScrollUsed){failures--;s.ScrollUsed=true;}
@@ -113,15 +121,18 @@ public abstract partial class HeartLogic():SealBase(RelicRarity.Starter){
   }
   s=new();meter=null;
  }
- async Task Pulse(PlayerChoiceContext c,int rounds){
+ async Task Pulse(PlayerChoiceContext c,int rounds,int refundLimit=int.MaxValue){
   for(int i=0;i<rounds*Royal&&s.Pillars>0&&Me.CombatState!=null&&Battle.HittableEnemies.Count>0;i++){
    if(i==0)Fx("pulse");
    decimal n=(s.Base*s.Pillars+(Has<Engine>()?10:0))*Geo;
-   Charge(s.Pillars);s.Base+=s.Growth;
+   int refund=Math.Min(refundLimit,s.Pillars);
+   Charge(refund);refundLimit-=refund;s.Base+=s.Growth;
    await CreatureCmd.Damage(c,Battle.HittableEnemies.ToArray(),Math.Min(n,100000000),ValueProp.Unpowered,Me);
   }
  }
 }
+
+
 
 
 

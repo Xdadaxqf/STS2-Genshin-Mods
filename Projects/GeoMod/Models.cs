@@ -30,10 +30,12 @@ public abstract class Vial(PotionRarity rarity,string actions):ModPotionTemplate
  public override TargetType TargetType=>actions=="stun1"?TargetType.AnyEnemy:TargetType.Self;
  public override string CustomImagePath=>"res://GeoMod/"+GetType().Name+".ctex";
  public override string CustomOutlinePath=>CustomImagePath;
+ internal Task TestUse(PlayerChoiceContext c,Creature? target)=>OnUse(c,target);
  protected override async Task OnUse(PlayerChoiceContext c,Creature? target){
  if(Owner.GetRelic<Heart>() is {} h)await h.Run(c,target,null,null,actions,false,false);
  }
 }
+
 
 
 

@@ -1,0 +1,52 @@
+[Combo] PASS four pillars + growth + chime actual=126 expected=126
+[Combo] PASS resonance energy actual=12 expected=12
+[Combo] PASS shield bonus actual=59 expected=59
+[Combo] PASS double actual=118 expected=118
+[Combo] PASS shatter actual=354 expected=354
+[Combo] PASS shield spent actual=0 expected=0
+[Combo] PASS star energy actual=13 expected=13
+[Combo] PASS sun meteor actual=135 expected=135
+[Combo] PASS meteor refund actual=10 expected=10
+[Combo] PASS stun bonus actual=225 expected=225
+[Combo] PASS spear echo actual=126 expected=126
+[Combo] PASS stance decay actual=6 expected=6
+[Combo] PASS amnesty actual=120 expected=120
+[Combo] PASS scroll actual=120 expected=120
+[Combo] PASS completed actual=1 expected=1
+[Combo] PASS punishment actual=32 expected=32
+[Combo] PASS royal shield actual=75 expected=75
+[Combo] PASS royal pulses actual=120 expected=120
+[Combo] PASS boosted strike actual=136 expected=136
+[Combo] PASS potion petrify actual=90 expected=90
+[Combo] PASS minimum net cost actual=1 expected=1
+[Combo] PASS delayed core actual=1 expected=1
+[Combo] PASS no duplicate core actual=1 expected=1
+[Combo] PASS gold actual=200 expected=200
+[Combo] PASS wealth actual=12 expected=12
+[Combo] PASS convert gold actual=0 expected=0
+[Combo] PASS convert shield actual=215 expected=215
+[Combo] PASS breach actual=112 expected=112
+[Combo] PASS bypass jade actual=33 expected=33
+[Combo] PASS hand actual=10 expected=10
+[Combo] PASS core actual=1 expected=1
+[Combo] PASS start shield actual=19 expected=19
+[Combo] PASS start stance actual=3 expected=3
+[Combo] PASS start charge actual=5 expected=5
+[Combo] PASS start block actual=8 expected=8
+[Combo] PASS patron draw actual=3 expected=3
+[Combo] PASS patron energy actual=1 expected=1
+[Combo] PASS invoice actual=162 expected=162
+[Combo] PASS boss relic actual=1 expected=1
+[Combo] PASS chain self actual=2 expected=2
+[Combo] PASS chain next hits actual=21 expected=21
+[Combo] PASS chain once per card actual=4 expected=4
+[Combo] PASS no chain on strike actual=4 expected=4
+[Combo] PASS jade compound actual=18 expected=18
+[Combo] PASS jade renewal actual=22 expected=22
+[Combo] PASS income actual=7 expected=7
+[Combo] PASS poise actual=3 expected=3
+[Combo] PASS gift actual=1 expected=1
+[Combo] PASS absorbed actual=5 expected=5
+[Combo] PASS retaliation actual=3 expected=3
+[Combo] PASS no life loss actual=120 expected=120
+[Combo] finished

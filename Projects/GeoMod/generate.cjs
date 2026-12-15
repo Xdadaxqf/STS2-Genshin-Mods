@@ -7,7 +7,7 @@ function label(table,id,name,desc){
  if(table==='relics')loc[table][key+'.flavor']='岩庭 · '+name;
  assets.push(id);
 }
-const text={hit:'造成@点伤害',aoe:'对全体造成@点伤害',times:'共攻击@次',pillar:'生成@根岩脊',block:'获得@格挡',pulse:'全部岩脊共鸣@次',charge:'获得@岩能',draw:'抽@张牌',collapse:'摧毁全部岩脊，每根对全体造成@伤害',cap:'本场岩脊上限增加@',per:'每根岩脊追加@伤害',base:'本场每根岩脊伤害增加@',grow:'每轮共鸣后岩脊伤害永久提高@（本场）',auto:'回合结束额外共鸣@轮',jade:'获得@玉璋',bash:'造成玉璋值@%的伤害',shatter:'消耗全部玉璋，造成其@%的伤害',double:'玉璋翻倍',energy:'获得@能量',armor:'每回合获得@玉璋',thorn:'玉璋吸收攻击时反击受击前玉璋的@%',compound:'回合结束玉璋增长@%',wave:'对全体造成玉璋值@%的伤害',bonus:'每次获得玉璋额外获得@点',fallen:'对全体造成@伤害，本回合石化的目标受到三倍伤害',gather:'每根岩脊获得1岩能',stun:'石化目标，跳过一次行动',cost:'天星消耗降至@岩能',flare:'本回合天星伤害翻倍',climb:'每次天星后本场天星伤害提高@',income:'每回合获得@岩能',stance:'获得@枪势',poise:'每回合获得@枪势',echo:'枪术攻击额外执行一轮',steady:'枪势不再减半',chain:'每次打出枪术牌获得@枪势',pact:'契约：本回合累计打出@张牌，否则失去8生命',gold:'获得@金币',debt:'下回合少1能量',punish:'本场每完成一份契约追加@伤害',wealth:'每@金币使攻击每段增伤1',patron:'每回合前两份完成的契约各提供1能量并抽2张',convert:'消耗全部金币获得等量玉璋',crown:'本场共鸣次数、玉璋、枪术段数、天星与契约奖励翻倍。每回合额外2能量并抽2张',gift:'每回合获得@能量',choose:'选择升岩或守玉',meteor:'消耗所需岩能，对全体造成@伤害并石化，共鸣一次',pardon:'本回合违约免罚',boost:'本回合玉璋和岩元素伤害翻倍'};
+const text={hit:'造成@点伤害',aoe:'对全体造成@点伤害',times:'共攻击@次',pillar:'生成@根岩脊',block:'获得@格挡',pulse:'全部岩脊共鸣@次',charge:'获得@岩能',draw:'抽@张牌',collapse:'摧毁全部岩脊，每根对全体造成@伤害',cap:'本场岩脊上限增加@',per:'每根岩脊追加@伤害',base:'本场每根岩脊伤害增加@',grow:'每轮共鸣后岩脊伤害永久提高@（本场）',auto:'回合结束额外共鸣@轮',jade:'获得@玉璋',bash:'造成玉璋值@%的伤害',shatter:'消耗全部玉璋，造成其@%的伤害',double:'玉璋翻倍',energy:'获得@能量',armor:'每回合获得@玉璋',thorn:'玉璋吸收攻击时反击受击前玉璋的@%',compound:'回合结束玉璋增长@%',wave:'对全体造成玉璋值@%的伤害',bonus:'每次获得玉璋额外获得@点',fallen:'对全体造成@伤害，本回合石化的目标受到三倍伤害',gather:'每根岩脊获得1岩能',stun:'石化目标，跳过一次行动',cost:'天星消耗降至@岩能',flare:'本回合天星伤害翻倍',climb:'每次天星后本场天星伤害提高@',income:'每回合获得@岩能',stance:'获得@枪势',poise:'每回合获得@枪势',echo:'枪术攻击额外执行一轮',steady:'枪势不再减半',chain:'每打出一张枪术牌（含本牌），结算后获得@枪势',pact:'契约：本回合累计打出@张牌，否则失去8生命',gold:'获得@金币',debt:'下回合少1能量',punish:'本场每完成一份契约追加@伤害',wealth:'每@金币使攻击每段增伤1',patron:'每回合前两份完成的契约各提供1能量并抽2张',convert:'消耗全部金币获得等量玉璋',crown:'本场共鸣次数、玉璋、枪术段数、天星与契约奖励翻倍。每回合额外2能量并抽2张',gift:'每回合获得@能量',choose:'选择升岩或守玉',meteor:'消耗所需岩能，对全体造成@伤害并石化，共鸣一次（本次最多返还消耗减1）',pardon:'本回合违约免罚',boost:'本回合玉璋和岩元素伤害翻倍'};
 function describe(ops){
  return ops.filter(x=>!['retain','exhaust','ethereal'].includes(x)).map(op=>{
  let [,k,a,b]=op.match(/^([a-z]+)(\d+)(?:\/(\d+))?$/);assert(text[k],op);
@@ -37,5 +37,7 @@ fs.writeFileSync('Catalog.g.cs',out.replace('Heart():SealBase(RelicRarity.Starte
 fs.mkdirSync('Localization',{recursive:true});
 for(let [k,v] of Object.entries(loc))fs.writeFileSync('Localization/'+k+'.json',JSON.stringify(v,null,2));
 require('./pack.cjs')(loc,assets);
+
+
 
 

@@ -20,8 +20,10 @@ public static class Entry {
  public static void Initialize(){
   STS2RitsuLib.Interop.ModTypeDiscoveryHub.RegisterModAssembly("GeoMod",typeof(Entry).Assembly);
   GD.Print("[GeoMod] registered");
-  if(System.Environment.GetEnvironmentVariable("GEO_SMOKE")=="1")
+#if GEO_TEST
+  if(System.Environment.GetEnvironmentVariable("GEO_SMOKE")=="1" && DisplayServer.GetName()=="headless")
    Callable.From(()=>((SceneTree)Godot.Engine.GetMainLoop()).CreateTimer(12).Timeout+=Smoke.Check).CallDeferred();
+#endif
  }
 }
 [RegisterCharacter]
@@ -51,6 +53,7 @@ public sealed class Strata:TypeListCardPoolModel{
 }
 public sealed class Seals:TypeListRelicPoolModel{public override string EnergyColorName=>"regent";}
 public sealed class Flasks:TypeListPotionPoolModel{public override string EnergyColorName=>"regent";}
+
 
 
 

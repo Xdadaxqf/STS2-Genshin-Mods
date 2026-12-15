@@ -1,4 +1,4 @@
-param([switch]$Deploy,[string]$GameDir='F:\SteamLibrary\steamapps\common\Slay the Spire 2')
+param([switch]$Deploy,[switch]$TestBuild,[string]$GameDir='F:\SteamLibrary\steamapps\common\Slay the Spire 2')
 $ErrorActionPreference='Stop'
 $env:DOTNET_ROOT="$PSScriptRoot\Tools\dotnet"
 $env:Path="$env:DOTNET_ROOT;$env:Path"
@@ -8,7 +8,7 @@ try{
  if($LASTEXITCODE){throw 'content generation failed'}
  node ../../Tests/check.cjs
  if($LASTEXITCODE){throw 'catalog validation failed'}
- dotnet build -c Release "-p:GameDir=$GameDir" -v:q
+ dotnet build -c Release "-p:GeoTest=$TestBuild" "-p:GameDir=$GameDir" -v:q
  if($LASTEXITCODE){throw 'build failed'}
  $out="$PSScriptRoot\Output\GeoMod"
  New-Item -ItemType Directory -Force $out | Out-Null
@@ -26,5 +26,6 @@ try{
   Copy-Item "$out\GeoMod.*" $dest -Force
  }
 }finally{Pop-Location}
+
 
 
