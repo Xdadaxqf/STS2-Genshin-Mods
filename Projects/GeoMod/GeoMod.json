@@ -3,7 +3,7 @@
   "name": "磐契 · 岩庭守约人",
   "author": "GeoMod",
   "description": "岩脊共鸣、玉璋护盾、天星与契约。",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "min_game_version":"0.115.0","has_dll": true,
   "has_pck": true,
   "affects_gameplay": true,
@@ -13,6 +13,7 @@
     }
   ]
 }
+
 
 
 

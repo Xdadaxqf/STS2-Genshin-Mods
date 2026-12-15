@@ -340,3 +340,19 @@ internal static partial class Terms {
   ["Sovereign"]=["Jade","Geo"],
  };
 }
+[RegisterSharedEvent]
+public sealed class Bell:RoadEvent {
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Seal>("ROUTE0",85),CardChoice<Pillar06>("ROUTE1"),PotionChoice<Chime>("ROUTE2"),Leave("ROUTE3")];
+}
+[RegisterSharedEvent]
+public sealed class Kiln:RoadEvent {
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Helm>("ROUTE0",75),CardChoice<Jade06>("ROUTE1"),PotionChoice<JadeVial>("ROUTE2"),Leave("ROUTE3")];
+}
+[RegisterSharedEvent]
+public sealed class Dial:RoadEvent {
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Amber>("ROUTE0",55),CardChoice<Star04>("ROUTE1"),PotionChoice<Essence>("ROUTE2"),Leave("ROUTE3")];
+}
+[RegisterSharedEvent]
+public sealed class Ledger:RoadEvent {
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Nib>("ROUTE0",70),CardChoice<Spear15>("ROUTE1"),PotionChoice<Valor>("ROUTE2"),Leave("ROUTE3")];
+}

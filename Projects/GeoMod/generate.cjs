@@ -32,11 +32,12 @@ for(let line of lines('items')){
  out+=pot?'[RegisterPotion(typeof(Flasks))]\npublic sealed class '+id+'():Vial(PotionRarity.'+r+',"'+op+'");\n':'[RegisterRelic(typeof(Seals))]\npublic sealed class '+id+'():SealBase(RelicRarity.'+r+')'+(id==='Heart'?' { }':' ;')+'\n'
 }
 for(let [k,v] of Object.entries({title:'岩庭守约人',titleObject:'岩庭守约人',description:'铸岩为脊，护玉成璋。\\n集满10岩能使天星降临。',unlockText:'已解锁',pronounSubject:'他',pronounObject:'他',pronounPossessive:'他的',possessiveAdjective:'他的',cardsModifierTitle:'岩庭',cardsModifierDescription:'岩庭守约人的卡牌',goldMonologue:'契约已成。',eventDeathPrevention:'岩庭庇护',aromaPrinciple:'山石'}))loc.characters['GEO_MOD_CHARACTER_WARDEN.'+k]=v;
-assert.equal(assets.length,117);out+=require('./glossary.cjs').compile(loc);
+assert.equal(assets.length,117);out+=require('./glossary.cjs').compile(loc);out+=require('./events.cjs')(loc);
 fs.writeFileSync('Catalog.g.cs',out.replace('Heart():SealBase(RelicRarity.Starter) { }','Heart:HeartLogic { }'));
 fs.mkdirSync('Localization',{recursive:true});
 for(let [k,v] of Object.entries(loc))fs.writeFileSync('Localization/'+k+'.json',JSON.stringify(v,null,2));
 require('./pack.cjs')(loc,assets);
+
 
 
 

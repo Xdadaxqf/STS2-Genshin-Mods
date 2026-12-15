@@ -30,7 +30,9 @@ module.exports=(loc,assets)=>{
  for(let lang of ['zhs','eng'])for(let [k,v] of Object.entries(loc))add('localization/'+lang+'/'+k+'.json',Buffer.from(JSON.stringify(v)));
  [...assets,'Warden'].forEach((id,n)=>add(id+'.ctex',art(id,n)));
  for(let id of Object.keys(require('./terms.json')))add('Tip'+id+'.ctex',require('./badges.cjs')(id,art(id,100)));
+ require('./encounters.json').forEach(([id],i)=>add(id+'.ctex',art(id,40+i*9)));
  let h=Buffer.alloc(112),cnt=Buffer.alloc(4);h.write('GDPC');[3,4,5,1,2,112,0,112+offset].forEach((x,i)=>h.writeUInt32LE(x,4+i*4));cnt.writeUInt32LE(entries.length);
  fs.writeFileSync('GeoMod.pck',Buffer.concat([h,...entries.flatMap(e=>[e.data,e.pad]),cnt,...entries.map(e=>e.row)]));
 };
+
 

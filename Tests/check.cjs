@@ -15,7 +15,7 @@ for(let l of rows.concat(code.split('\n').filter(s=>s.includes(':Vial(')))){
 }
 const p=fs.readFileSync('GeoMod.pck');
 let off=p.readUInt32LE(32),num=p.readUInt32LE(off);off+=4;
-assert.equal(num,126+Object.keys(JSON.parse(fs.readFileSync('terms.json'))).length);
+assert.equal(num,128+JSON.parse(fs.readFileSync('encounters.json')).length+Object.keys(JSON.parse(fs.readFileSync('terms.json'))).length);
 for(let i=0;i<num;i++){
  let len=p.readUInt32LE(off);off+=4;
  let key=p.toString('utf8',off,off+len).replaceAll('\0','');off+=len;
@@ -42,3 +42,18 @@ for (const category of ['cards','relics','potions']) {
  total+=marked;
 }
 assert.equal((code.match(/^  \["\w+"\]=\[/gm)||[]).length,total);
+
+const roads=JSON.parse(fs.readFileSync('encounters.json'));
+const events=JSON.parse(fs.readFileSync('Localization/events.json'));
+assert.equal(new Set(roads.map(r=>r[0])).size,4);
+assert.equal((code.match(/\[RegisterSharedEvent\]/g)||[]).length,roads.length);
+for(const [id,title,intro,relic,card,potion,leave] of roads){
+ const key='GEO_MOD_EVENT_'+id.toUpperCase();
+ assert.equal(events[key+'.title'],title);
+ assert(intro && leave && relic[1]>0 && !card[1] && !potion[1]);
+ for(let i=0;i<4;i++){
+  const stem=key+'.pages.INITIAL.options.ROUTE'+i;
+  assert(events[stem+'.title'] && events[stem+'.description'] && events[key+'.pages.ROUTE'+i+'.description']);
+ }
+}
+console.log('PASS: 4 road events, 16 options and outcomes');

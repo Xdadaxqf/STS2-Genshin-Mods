@@ -99,10 +99,13 @@ internal static class Smoke {
    await Play<Meteor>();
    if(!enemy.IsStunned||heart.DisplayAmount!=5)throw new Exception("meteor effects");
    GD.Print("[GeoTest] meteor and stun passed, energy="+heart.DisplayAmount+" damage="+(hp-enemy.CurrentHp));
+   await EventChecks.Check();
+   if(System.Environment.GetEnvironmentVariable("GEO_EVENTS")=="1"){((SceneTree)Godot.Engine.GetMainLoop()).Quit();return;}
    await Synergy.Run();
   }catch(Exception ex){GD.Print("[GeoTest] failed "+ex);}
  }
 }
+
 
 
 
