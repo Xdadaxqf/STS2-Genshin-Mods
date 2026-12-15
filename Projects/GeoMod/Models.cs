@@ -1,6 +1,7 @@
 namespace GeoMod;
 public abstract class GeoCard(int cost,int plus,CardType kind,CardRarity rarity,TargetType target,string family,string actions)
  :ModCardTemplate(cost,kind,rarity,target,rarity!=CardRarity.Token){
+ protected override IEnumerable<IHoverTip> AdditionalHoverTips=>Terms.For(GetType());
  public override string CustomPortraitPath=>"res://GeoMod/"+GetType().Name+".ctex";
  public override IEnumerable<CardKeyword> CanonicalKeywords{
  get{
@@ -16,12 +17,14 @@ public abstract class GeoCard(int cost,int plus,CardType kind,CardRarity rarity,
  }
 }
 public abstract class SealBase(RelicRarity rarity):ModRelicTemplate{
+ protected override IEnumerable<IHoverTip> AdditionalHoverTips=>Terms.For(GetType());
  public override RelicRarity Rarity=>rarity;
  public override string CustomIconPath=>"res://GeoMod/"+GetType().Name+".ctex";
  public override string CustomBigIconPath=>CustomIconPath;
  public override string CustomIconOutlinePath=>CustomIconPath;
 }
 public abstract class Vial(PotionRarity rarity,string actions):ModPotionTemplate{
+ protected override IEnumerable<IHoverTip> AdditionalHoverTips=>Terms.For(GetType());
  public override PotionRarity Rarity=>rarity;
  public override PotionUsage Usage=>PotionUsage.CombatOnly;
  public override TargetType TargetType=>actions=="stun1"?TargetType.AnyEnemy:TargetType.Self;
@@ -31,5 +34,6 @@ public abstract class Vial(PotionRarity rarity,string actions):ModPotionTemplate
  if(Owner.GetRelic<Heart>() is {} h)await h.Run(c,target,null,null,actions,false,false);
  }
 }
+
 
 

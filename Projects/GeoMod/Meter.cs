@@ -1,27 +1,98 @@
 using Godot;
-using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 namespace GeoMod;
+
 public abstract partial class HeartLogic {
- Label? meter;
+ BadgeRow? meter;
  void Refresh(){
-  if(!LocalContext.IsMe(Owner)||NCombatRoom.Instance is not {} room)return;
-  if(!GodotObject.IsInstanceValid(meter)){
-   meter=new Label{Position=new Vector2(30,135),MouseFilter=Control.MouseFilterEnum.Ignore,ZIndex=45};
-   meter.AddThemeFontSizeOverride("font_size",22);
-   meter.AddThemeColorOverride("font_color",new Color("ffda86"));
-   meter.AddThemeColorOverride("font_outline_color",new Color("21172b"));
-   meter.AddThemeConstantOverride("outline_size",7);
-   room.AddChild(meter);
+  if(NCombatRoom.Instance?.GetCreatureNode(Me) is not {} actor)return;
+  if(actor.GetNodeOrNull<Control>("%HealthBar") is not {} hp)return;
+  var bar=hp.GetNodeOrNull<NPowerContainer>("%PowerContainer")??hp.FindChild("PowerContainer",true,false) as NPowerContainer;
+  if(bar==null)return;
+  if(meter==null||!meter.Attached(bar))meter=new BadgeRow(bar);
+  meter.Update([
+   ("Energy",s.Energy,$"当前岩能 {s.Energy}/20，天星消耗 {s.Cost} 点。"),
+   ("Pillar",s.Pillars,$"当前 {s.Pillars}/{s.Cap} 根，每根基础伤害 {s.Base}。"),
+   ("Jade",s.Jade,$"当前剩余 {s.Jade} 点，攻击增伤 {(Has<Throne>()?40:20)}%。"),
+   ("Stance",s.Stance,s.Steady?"本场不会衰减。":$"每段额外造成 {s.Stance} 点伤害。"),
+   ("Pact",s.Deals.Count,$"本回合已出 {s.Played} 张，目标为 {string.Join("、",s.Deals)} 张。"),
+   ("Done",s.Done,$"已完成 {s.Done} 份。"),
+   ("Star",Ready?1:0,$"现在可消耗 {s.Cost} 点岩能。"),
+   ("Crown",s.Crown?1:0,"本场战斗生效。")
+  ]);
+ }
+}
+
+// Keep display-only counters out of the gameplay PowerModel list.
+internal sealed class BadgeRow {
+ readonly NPowerContainer bar;
+ readonly Control root=new(){Name="GeoCounters",MouseFilter=Control.MouseFilterEnum.Ignore};
+ readonly Dictionary<string,(TextureRect icon,Label number)> nodes=new();
+ readonly Dictionary<string,string> notes=new();
+ internal NHoverTipSet? ActiveTip {get;private set;}
+ string? hovered;
+ void Show(TextureRect icon,string key){
+  hovered=key;
+  ActiveTip=NHoverTipSet.CreateAndShow(icon,Terms.Tip(key,"\n"+notes[key]),HoverTip.GetHoverTipAlignment(icon));
+ }
+ void Hide(TextureRect icon,string key){
+  NHoverTipSet.Remove(icon);
+  if(hovered==key){hovered=null;ActiveTip=null;}
+ }
+ public bool Attached(NPowerContainer b)=>GodotObject.IsInstanceValid(root)&&root.GetParent()==b;
+ public BadgeRow(NPowerContainer b){
+  bar=b;
+  bar.AddChild(root);
+  bar.ChildOrderChanged+=Arrange;
+  bar.Resized+=Arrange;
+  root.TreeExiting+=()=>{
+   if(!GodotObject.IsInstanceValid(bar))return;
+   bar.ChildOrderChanged-=Arrange;
+   bar.Resized-=Arrange;
+  };
+ }
+ (TextureRect,Label) Make(string key){
+  var icon=new TextureRect{Name=key,Texture=Terms.Icon(key),ExpandMode=TextureRect.ExpandModeEnum.IgnoreSize,StretchMode=TextureRect.StretchModeEnum.KeepAspectCentered,MouseFilter=Control.MouseFilterEnum.Pass};
+  var label=new Label{MouseFilter=Control.MouseFilterEnum.Ignore,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom};
+  label.AddThemeColorOverride("font_outline_color",new Color("140e20"));
+  label.AddThemeConstantOverride("outline_size",5);
+  icon.AddChild(label);
+  root.AddChild(icon);
+  icon.MouseEntered+=()=>Show(icon,key);
+  icon.MouseExited+=()=>Hide(icon,key);
+  return(icon,label);
+ }
+ internal void Update((string key,decimal amount,string note)[] items){
+  foreach(var (key,n,note) in items){
+   if(!nodes.TryGetValue(key,out var pair))nodes[key]=pair=Make(key);
+   bool show=n>0||key=="Energy";
+   if(!show&&pair.icon.Visible)Hide(pair.icon,key);
+   pair.icon.Visible=show;
+   bool changed=notes.GetValueOrDefault(key)!=note;
+   notes[key]=note;
+   if(changed&&hovered==key)Show(pair.icon,key);
+   pair.number.Text=key is "Star" or "Crown"?"":n.ToString("0");
   }
-  string status=$"岩能 {s.Energy}/20  天星 {s.Cost}  "+(Ready?"◆":"◇")+"\n"+
-   $"岩脊 {s.Pillars}/{s.Cap} × {s.Base}   玉璋 {s.Jade}\n枪势 {s.Stance}   履约 {s.Done}";
-  if(s.Deals.Count>0)status+=$"   待履约 {s.Played}/{s.Deals.Max()}";
-  if(s.Crown)status+="   ◆ 王座";
-  if(meter!.Text!=status){
-   meter.Text=status;
-   meter.Modulate=new Color(1,0.78f,0.4f);
-   meter.CreateTween().TweenProperty(meter,"modulate",Colors.White,0.28);
+  Arrange();
+ }
+ void Arrange(){
+  if(!GodotObject.IsInstanceValid(root)||!root.IsInsideTree())return;
+  var powers=bar.GetChildren().OfType<NPower>().Where(p=>!p.IsQueuedForDeletion()).ToArray();
+  float step=powers.FirstOrDefault()?.Size.X??36;
+  if(step<10)step=36;
+  int cols=Math.Max(1,Math.Max((powers.Length+1)/2,Mathf.CeilToInt(bar.Size.X/step)));
+  int slot=powers.Length;
+  foreach(var (icon,label) in nodes.Values){
+   if(!icon.Visible)continue;
+   icon.Size=Vector2.One*(step-2);
+   icon.Position=new Vector2(slot%cols*step,slot/cols*step);
+   label.AddThemeFontSizeOverride("font_size",Math.Max(12,(int)(step*(label.Text.Length>3?0.36:0.5))));
+   label.Position=new Vector2(2,4);
+   label.Size=icon.Size;
+   slot++;
   }
  }
 }
+

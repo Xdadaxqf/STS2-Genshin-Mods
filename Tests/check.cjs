@@ -15,7 +15,7 @@ for(let l of rows.concat(code.split('\n').filter(s=>s.includes(':Vial(')))){
 }
 const p=fs.readFileSync('GeoMod.pck');
 let off=p.readUInt32LE(32),num=p.readUInt32LE(off);off+=4;
-assert.equal(num,126);
+assert.equal(num,126+Object.keys(JSON.parse(fs.readFileSync('terms.json'))).length);
 for(let i=0;i<num;i++){
  let len=p.readUInt32LE(off);off+=4;
  let key=p.toString('utf8',off,off+len).replaceAll('\0','');off+=len;
@@ -24,4 +24,21 @@ for(let i=0;i<num;i++){
  off+=36;
 }
 assert.equal(off,p.length);
-console.log('PASS: 85 reward cards, 6 special, effect handlers, 126 PCK entries');
+console.log('PASS: 85 reward cards, 6 special, effect handlers, all PCK entries');
+
+const glossary=JSON.parse(fs.readFileSync('terms.json','utf8'));
+let total=0;
+for (const category of ['cards','relics','potions']) {
+ const table=JSON.parse(fs.readFileSync('Localization/'+category+'.json','utf8'));
+ let marked=0;
+ for(const [key,desc] of Object.entries(table)){
+  if(!key.endsWith('.description')||key.startsWith('GEO_MOD_TERM_'))continue;
+  const tags=[...desc.matchAll(/\[gold\](.*?)\[\/gold\]/g)];
+  const bare=desc.replace(/\[gold\].*?\[\/gold\]/g,'');
+  for(const [name] of Object.values(glossary))assert(!bare.includes(name),key+' unmarked '+name);
+  if(tags.length)marked++;
+ }
+ console.log(category+' with glossary: '+marked);
+ total+=marked;
+}
+assert.equal((code.match(/^  \["\w+"\]=\[/gm)||[]).length,total);

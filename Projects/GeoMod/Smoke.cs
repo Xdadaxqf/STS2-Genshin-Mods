@@ -33,6 +33,31 @@ internal static class Smoke {
     if(card is GeoStrike or Jade01)GD.Print($"[GeoTest] {m.Title} {before} / {after}");
    }
    GD.Print("[GeoTest] localization passed");
+   foreach(var item in cards.Cast<AbstractModel>().Concat(relics).Concat(potions)){
+    foreach(var t in Terms.For(item.GetType()).OfType<HoverTip>())
+     if(string.IsNullOrEmpty(t.Title)||t.Title.Contains("GEO_MOD")||t.Description.Contains("GEO_MOD")||t.Icon==null)throw new Exception("missing tooltip "+item.Id);
+   }
+   var sample=ModelDb.Card<Pillar02>().ToMutable();
+   GD.Print("[GeoTest] "+sample.GetDescriptionForPile(PileType.None)+" tips="+string.Join(",",sample.HoverTips.OfType<HoverTip>().Select(t=>t.Title)));
+   var visual=ResourceLoader.Load<PackedScene>(MegaCrit.Sts2.Core.Nodes.Combat.NCreature.AssetPaths.First()).Instantiate();
+   var health=visual.GetNode<Control>("%HealthBar");
+   var strip=health.GetNode<MegaCrit.Sts2.Core.Nodes.Combat.NPowerContainer>("%PowerContainer");
+   GD.Print("[GeoTest] native status container="+strip.Name);
+   visual.Free();
+   var host=new MegaCrit.Sts2.Core.Nodes.Combat.NPowerContainer{Size=new Vector2(290,36)};
+   ((SceneTree)Godot.Engine.GetMainLoop()).Root.AddChild(host);
+   var badges=new BadgeRow(host);
+   badges.Update([("Energy",2,"test"),("Jade",15,"test"),("Stance",0,"test")]);
+   var row=host.GetNode<Control>("GeoCounters");
+   if(row.GetNode<Control>("Stance").Visible||row.GetNode<Control>("Jade").Position.X<=0)throw new Exception("status layout");
+   GD.Print("[GeoTest] status row passed");
+   var badge=row.GetNode<Control>("Jade");
+   badge.EmitSignal(Control.SignalName.MouseEntered);
+   if(badges.ActiveTip?.IsInsideTree()!=true)throw new Exception("hover not shown");
+   badge.EmitSignal(Control.SignalName.MouseExited);
+   if(badges.ActiveTip!=null)throw new Exception("hover not removed");
+   GD.Print("[GeoTest] badge hover enter and exit passed");
+   host.QueueFree();
    GD.Print($"[GeoTest] available={ModelDb.AllCharacters.Contains(w)} single={w.CardPool.GetUnlockedCards(MegaCrit.Sts2.Core.Unlocks.UnlockState.none,CardMultiplayerConstraint.SingleplayerOnly).Count()}");
    foreach(var path in w.AssetPathsCharacterSelect.Concat(w.AssetPaths).Distinct())
     if(!string.IsNullOrEmpty(path)&&path.StartsWith("res://")&&!ResourceLoader.Exists(path))GD.Print("[GeoTest] missing "+path);
@@ -77,6 +102,9 @@ internal static class Smoke {
   }catch(Exception ex){GD.Print("[GeoTest] failed "+ex);}
  }
 }
+
+
+
 
 
 

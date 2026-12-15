@@ -4,8 +4,12 @@
 [GeoTest] assets and upgrades passed
 [GeoTest] save restored deck=10 gold=150 draw=7
 [GeoTest] 打击+ 造成6点伤害。 / 造成9点伤害。
-[GeoTest] 安如磐石+ 获得15玉璋。 / 获得20玉璋。
+[GeoTest] 安如磐石+ 获得15[gold]玉璋[/gold]。 / 获得20[gold]玉璋[/gold]。
 [GeoTest] localization passed
+[GeoTest] 造成12点伤害。全部[gold]岩脊[/gold][gold]共鸣[/gold]1次。 tips=岩脊,共鸣
+[GeoTest] native status container=PowerContainer
+[GeoTest] status row passed
+[GeoTest] badge hover enter and exit passed
 [GeoTest] available=True single=91
 [GeoTest] shield and upgrade passed, enemies=1
 [GeoTest] strike dealt 7
