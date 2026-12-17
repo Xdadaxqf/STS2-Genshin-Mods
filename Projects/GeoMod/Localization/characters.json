@@ -1,0 +1,15 @@
+{
+  "GEO_MOD_CHARACTER_WARDEN.title": "钟离",
+  "GEO_MOD_CHARACTER_WARDEN.titleObject": "钟离",
+  "GEO_MOD_CHARACTER_WARDEN.description": "铸岩为脊，护玉成璋。\\n集满20岩能使天星降临。",
+  "GEO_MOD_CHARACTER_WARDEN.unlockText": "已解锁",
+  "GEO_MOD_CHARACTER_WARDEN.pronounSubject": "他",
+  "GEO_MOD_CHARACTER_WARDEN.pronounObject": "他",
+  "GEO_MOD_CHARACTER_WARDEN.pronounPossessive": "他的",
+  "GEO_MOD_CHARACTER_WARDEN.possessiveAdjective": "他的",
+  "GEO_MOD_CHARACTER_WARDEN.cardsModifierTitle": "岩庭",
+  "GEO_MOD_CHARACTER_WARDEN.cardsModifierDescription": "钟离的卡牌",
+  "GEO_MOD_CHARACTER_WARDEN.goldMonologue": "契约已成。",
+  "GEO_MOD_CHARACTER_WARDEN.eventDeathPrevention": "岩庭庇护",
+  "GEO_MOD_CHARACTER_WARDEN.aromaPrinciple": "山石"
+}

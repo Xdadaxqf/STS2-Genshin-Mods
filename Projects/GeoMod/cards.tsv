@@ -1,0 +1,101 @@
+# Pillar 4 7 7
+岩脊升起 1 S pillar1 block10/15
+岩震 1 A hit12/18 pulse1
+石笋 0 A hit6/9 pillar1 exhaust
+地鸣 1 M aoe8/12 charge2
+千岩叠嶂 2 S pillar2/3 block12
+地动山摇 1 S pulse2/3
+截流 1 S pillar1 draw2/3
+山崩 2 M collapse14/20
+补阙 1 S cap1 pillar1/2 exhaust
+石锤 1 A hit8/12 per6
+听山 0 S pulse1 draw1/2 exhaust
+六合之骨 2 P base5/8
+千岩牢固 2 P cap2/3 pillar2
+地脉苏生 3 P grow1/2
+群峰赴会 2 S pillar4 pulse3/4 exhaust
+余震 2 P auto1/2
+万壑同声 3/2 P chorus1 pillar3
+地脉奔流 X S pillar1 xpulse0/1
+# Jade 4 7 5
+安如磐石 1 S jade15/20
+岩甲 1 S block12/16 jade6
+玉刃 1 A hit12/16 jade4
+补天 0 S jade6/9 exhaust
+以守为攻 1 A bash50/75
+碎玉 1 A shatter200/300
+石衣 2 S jade18/24 draw2
+磐岩不移 2/1 S double1 exhaust
+护心诀 1 S jade8/12 energy1 exhaust
+玉鸣 1 S jade9/14 pulse1
+不倒 1 P armor4/7
+璇玑合璧 2 P thorn20/30
+金璋皇极 3 P compound20/30
+裂帛 2 M wave75/100
+万玉同辉 2 P bonus4/7
+坚城 3 S jade45/60 double1 exhaust
+# Star 3 6 5
+地脉涌动 1 S charge5/7 draw2
+岩华 0 S charge3/5 exhaust
+流星 1 A hit12/16 charge2
+星陨 2 M fallen25/35
+聚岩 1 S block12/16 gather1 battery2/3
+碎星 0 A hit6/10 charge2 exhaust
+天幕 2 S jade15/20 charge6
+凝滞 2/1 T stun1 exhaust
+寻星 1 S charge4/6 draw3 exhaust
+天理长驱 2/1 P cost10
+天动万象 3/2 S charge20 flare1 impact50 exhaust
+群星坠落 3 P climb15/25
+长夜 1 P income4/6
+恒星 2 M aoe25/35 charge15
+# Spear 4 7 4
+岩雨 1 A hit4/5 times3
+枪挑 0 A hit6/9 stance1
+贯虹 1 A hit14/20 stance2
+架势 1 S block10/14 stance2
+回马 1 A hit10/15 draw2
+骤雨 2 A hit5/7 times6
+破阵 2 A hit3/4 times10
+连山 1 M aoe4/6 times2
+疾行 0 S stance3/5 draw1 exhaust
+武神之姿 1 P poise3/5
+穿云 1 A hit6/8 times2 charge3
+神武不杀 3/2 P echo1
+百鸟归巢 3 M aoe4/6 times8
+枪心 2 P steady1 stance5/8
+长驱 2 P chain1/2
+# Pact 2 5 4
+公平交易 0 S draw3/4 pact4 exhaust
+押印 1 A hit15/22 assault2
+驿站报销 0 S gold30/50 exhaust
+契约既成 1 S energy3/4 debt1 exhaust
+食岩之罚 1 A hit12/16 punish15/20
+金石之约 1 S jade18/25 balance1
+商道 1 S draw3/4 gold5 exhaust
+黄金律 2 P wealth50/40
+契约之主 3/2 P patron1
+黄金之躯 2/1 S convert1
+千金一诺 2 A hit30/45 punish30 commerce1
+# Link 3 6 4
+采石 1 S draw3/4
+落尘 1 M aoe9/13 block4
+整备 1 S block11/15 draw1
+回响 0 S energy1 draw1/2 exhaust
+金玉齐鸣 2 S jade15/20 pillar2
+势如破竹 1 A hit12/18 stance2 pulse1
+石契 1 S charge5/7 pillar1 craft2
+崩雷 2 M aoe18/26 pulse1
+结阵 1 S block12/16 stance2 charge2
+岩庭之主 3/2 P crown1
+天地同寿 3 S jade30/45 charge10 pillar3 exhaust
+归墟 3 M aoe35/50 wave50 pulse2
+开天 2 P gift1/2
+# Special
+打击 1 A hit6/9
+防御 1 S block5/8
+地心 0 S choose1 exhaust ethereal
+升岩 1 A hit10/15 pillar1
+守玉 1 S jade12/18 pulse1
+天星 0 M meteor50/75 exhaust retain
+

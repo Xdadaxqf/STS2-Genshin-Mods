@@ -1,0 +1,12 @@
+bin/
+obj/
+dist/
+Output/
+Tools/
+素材/
+*.pck
+*.zip
+*.dll
+*.user
+.vs/
+.env
