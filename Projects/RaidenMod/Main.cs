@@ -41,7 +41,7 @@ public sealed partial class Narukami:ModCharacterTemplate<StormCards,StormRelics
 
  public override int StartingHp=>74;
  public override int StartingGold=>99;
- public override int MaxEnergy=>3;
+ public override int MaxEnergy=>4;
  public override CharacterGender Gender=>CharacterGender.Feminine;
  public override Color NameColor=>new("bb93ff");
  public override float AttackAnimDelay=>0.12f;
@@ -61,5 +61,3 @@ public sealed class StormCards:TypeListCardPoolModel{
 }
 public sealed class StormRelics:TypeListRelicPoolModel{public override string EnergyColorName=>"necrobinder";}
 public sealed class StormFlasks:TypeListPotionPoolModel{public override string EnergyColorName=>"necrobinder";}
-
-

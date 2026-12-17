@@ -4,7 +4,7 @@
 
 | 角色 | 安装包 | 核心玩法 |
 | --- | --- | --- |
-| 一心净土 · 雷电影 | [RaidenMod 0.5.0](https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/characters-01/RaidenMod-0.5.0.zip) | 积攒愿力拔刀，搭配雷眼追击、反制与寄存 |
+| 一心净土 · 雷电影 | [RaidenMod 0.6.6](https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/characters-01/RaidenMod-0.6.6.zip) | 积攒愿力拔刀，搭配雷眼追击、反制与寄存 |
 | 磐契 · 钟离 | [GeoMod 0.9.7](https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/characters-01/GeoMod-0.9.7.zip) | 岩脊共鸣、玉璋护盾、天星与契约 |
 
 ## 安装

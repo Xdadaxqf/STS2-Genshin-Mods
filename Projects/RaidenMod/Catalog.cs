@@ -2,6 +2,7 @@ namespace RaidenMod;
 [RegisterCard(typeof(StormCards))] public sealed class ThunderStrike():EiCard(0,1,CardType.Attack,CardRarity.Basic,TargetType.AnyEnemy);
 [RegisterCard(typeof(StormCards))] public sealed class ThunderGuard():EiCard(1,1,CardType.Skill,CardRarity.Basic,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class OpenEye():EiCard(2,1,CardType.Skill,CardRarity.Basic,TargetType.Self);
+[RegisterArchaicToothTranscendence(typeof(DivineNaginata))]
 [RegisterCard(typeof(StormCards))] public sealed class Naginata():EiCard(3,1,CardType.Attack,CardRarity.Basic,TargetType.AnyEnemy);
 [RegisterCard(typeof(StormCards))] public sealed class MusouSlash():EiCard(4,0,CardType.Attack,CardRarity.Token,TargetType.AnyEnemy);
 [RegisterCard(typeof(StormCards))] public sealed class Wish():EiCard(5,1,CardType.Skill,CardRarity.Common,TargetType.Self);
@@ -84,6 +85,8 @@ namespace RaidenMod;
 [RegisterCard(typeof(StormCards))] public sealed class Tiger():EiCard(82,1,CardType.Power,CardRarity.Uncommon,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class Cascade():EiCard(83,2,CardType.Skill,CardRarity.Rare,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class Bastion():EiCard(84,1,CardType.Power,CardRarity.Rare,TargetType.Self);
+[RegisterCard(typeof(StormCards))] public sealed class DivineNaginata():EiCard(85,1,CardType.Attack,CardRarity.Ancient,TargetType.AnyEnemy);
+[RegisterTouchOfOrobasRefinement(typeof(EternalMusou))]
 [RegisterRelic(typeof(StormRelics))] public sealed class Musou:EngineRelic {}
 [RegisterRelic(typeof(StormRelics))] public sealed class Grass():EiRelic(RelicRarity.Common);
 [RegisterRelic(typeof(StormRelics))] public sealed class Milk():EiRelic(RelicRarity.Common);
@@ -92,6 +95,10 @@ namespace RaidenMod;
 [RegisterRelic(typeof(StormRelics))] public sealed class Bookmark():EiRelic(RelicRarity.Rare);
 [RegisterRelic(typeof(StormRelics))] public sealed class Shell():EiRelic(RelicRarity.Event);
 [RegisterRelic(typeof(StormRelics))] public sealed class Friend():EiRelic(RelicRarity.Event);
+[RegisterRelic(typeof(StormRelics))] public sealed class EternalMusou():EngineRelic(RelicRarity.Ancient);
+[RegisterRelic(typeof(StormRelics))] public sealed class StormCrown():EiRelic(RelicRarity.Event);
+[RegisterRelic(typeof(StormRelics))] public sealed class TideGuard():EiRelic(RelicRarity.Event);
+[RegisterRelic(typeof(StormRelics))] public sealed class WishHalo():EiRelic(RelicRarity.Event);
 [RegisterSharedEvent] public sealed class Statue():EiEvent(0);
 [RegisterSharedEvent] public sealed class Puppet():EiEvent(1);
 [RegisterSharedEvent] public sealed class Sweet():EiEvent(2);

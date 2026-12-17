@@ -2,7 +2,7 @@ const fs=require('fs'), {cards,relics,events,outcomes}=JSON.parse(fs.readFileSyn
 const names='ThunderStrike ThunderGuard OpenEye Naginata MusouSlash Wish Light Violet Punish Wheel Thunderhill Dream Moment Swift Chase Flow Sweep Omen Curtain Vision Thousand Sit Store Focus Mirror Glimpse Shadow Centuries Seed Guard Return Drill Hands Duel Still Fear Wrath Mooncut Chalice Afterglow Twinbolt Armor Convergence Crane Reflection Twinshade Catch Riposte Eternity'.split(' ')
 const expansion=require('./expansion.json')
 for(const [id,title,kind,desc] of expansion){names.push(id);cards.push([title,kind,desc])}
-const items='Musou Grass Milk Feather Hilt Bookmark Shell Friend'.split(' ')
+const items='Musou Grass Milk Feather Hilt Bookmark Shell Friend EternalMusou StormCrown TideGuard WishHalo'.split(' ')
 const roads=['Statue','Puppet','Sweet','Spring']
 const loc={powers:{},characters:{},cards:{},events:{},relics:{}},assets=new Map
 let cs='namespace RaidenMod;\n'
@@ -12,17 +12,20 @@ function put(t,id,data){
 }
 put('characters','Narukami',{title:'雷电影',titleObject:'雷电影',description:'薙刀开眼，众愿归一。\n积攒愿力，施展无想的一刀。',unlockText:'已解锁',pronounSubject:'她',pronounObject:'她',pronounPossessive:'她的',possessiveAdjective:'她的',cardsModifierTitle:'一心净土',cardsModifierDescription:'雷电影的卡牌',goldMonologue:'可以买几杯团子牛奶？',eventDeathPrevention:'未竟的愿望',aromaPrinciple:'樱花'})
 cards.forEach(([title,c,d],i)=>{
- let id=names[i],type=({攻:'Attack',技:'Skill',能:'Power'})[c[1]],rarity=({基:'Basic',衍:'Token',普:'Common',罕:'Uncommon',稀:'Rare'})[c[2]]
+ let id=names[i],type=({攻:'Attack',技:'Skill',能:'Power'})[c[1]],rarity=({古:'Ancient',基:'Basic',衍:'Token',普:'Common',罕:'Uncommon',稀:'Rare'})[c[2]]
  let target=[10,16,35,42].includes(i)||expansion[i-49]?.[4]==='all'?'AllEnemies':type==='Attack'?'AnyEnemy':'Self'
  
+ // The game renders Exhaust itself. Retain the keyword in the standalone guide.
+ if([4,6,12,23,46].includes(i)||expansion[i-49]?.[4]==='exhaust')d=d.replace(/(?:^|。)消耗。$/,m=>m.startsWith('。')?'。':'')
  put('cards',id,{title,description:d.replace(/(\d+)\/(\d+)/g,'{IfUpgraded:show:$2|$1}'),selectionScreenPrompt:'选择一张手牌寄存至下回合。'})
+ if(id==='Naginata')cs+='[RegisterArchaicToothTranscendence(typeof(DivineNaginata))]\n'
  cs+='[RegisterCard(typeof(StormCards))] public sealed class '+id+'():EiCard('+[i,c[0],'CardType.'+type,'CardRarity.'+rarity,'TargetType.'+target].join(',')+');\n'
 })
 relics.forEach(([title,d],i)=>{
- const id=items[i],rarity=['Starter','Common','Common','Uncommon','Uncommon','Rare','Event','Event'][i]
- if(!i)d='每支付1点出牌能量获得1愿力，上限9。至少3愿力时自动获得无想的一刀，每回合可打出一次。'
- put('relics',id,{title:title.split(' ·')[0],description:d,flavor:'此身即是殊胜尊贵之身。'})
- cs+='[RegisterRelic(typeof(StormRelics))] public sealed class '+id+(i?'():EiRelic(RelicRarity.'+rarity+');':':EngineRelic {}')+'\n'
+ const id=items[i],rarity=['Starter','Common','Common','Uncommon','Uncommon','Rare','Event','Event','Ancient','Event','Event','Event'][i]
+ put('relics',id,{title:title.split(' ·')[0],description:d,flavor:({StormCrown:'鸣雷越过群山，冠上两枚紫玉同时亮起。',TideGuard:'潮水退去后，礁石上还留着第二道刀痕。',WishHalo:'她听见千百个声音，一齐唤她归来。'})[id]||'此身即是殊胜尊贵之身。'})
+ if(id==='Musou')cs+='[RegisterTouchOfOrobasRefinement(typeof(EternalMusou))]\n'
+ cs+='[RegisterRelic(typeof(StormRelics))] public sealed class '+id+(id==='EternalMusou'?'():EngineRelic(RelicRarity.Ancient);':i?'():EiRelic(RelicRarity.'+rarity+');':':EngineRelic {}')+'\n'
 })
 events.forEach(([title,intro,...options],i)=>{
  let data={title,'pages.INITIAL.description':intro}
@@ -66,21 +69,44 @@ events.forEach(([title,intro,...options],i)=>{
  cs+='[RegisterSharedEvent] public sealed class '+roads[i]+'():EiEvent('+i+');\n'
 })
 loc.events['RAIDEN_MOD_LOCK.description']='条件不足或已拥有该遗物。'
-;[['愿力','每实际支付1点出牌能量，获得1愿力。达到3点获得无想的一刀，9点时对全体造成36点伤害，返1能量并抽1张牌。'],['雷眼','每打出一张攻击牌，消耗1层并追击4点。跨回合保留。'],['一心净土','可寄存一张非复制手牌，无想的一刀除外。下回合取回，当回合减1费。'],['反制','每完全格挡一段攻击，消耗1层并反击6点。跨回合保留。']].forEach(([title,d],i)=>{
+;[['愿力','每支付1能量积攒1愿力。3点起可反复拔刀，每回合首次拔刀回1能量并抽1张。9点时对全体造成伤害，数值见牌面，额外回1能量并抽1张。'],['雷眼','每打出一张攻击牌，消耗1层并追击6点。跨回合保留。'],['一心净土','可寄存一张非复制手牌，无想的一刀除外。下回合取回，当回合减1费。'],['反制','每完全格挡一段攻击，消耗1层并反击6点。跨回合保留。']].forEach(([title,d],i)=>{
  loc.cards['RAIDEN_MOD_TERM_'+i+'.title']=title
  loc.cards['RAIDEN_MOD_TERM_'+i+'.description']=d
 })
 cs+='internal static class NewRules { public static bool Exhaust(int index)=>index is '+expansion.flatMap((x,i)=>x[4]==='exhaust'?[i+49]:[]).join(' or ')+'; }\n'
 const counters={0:'charge',1:'eye',2:'counter',3:'triggers',4:'energy',5:'nextCharge',9:'wheel',11:'dream',17:'omen',20:'wide',26:'shadow',28:'seed',34:'still',36:'wrath',39:'afterglow',48:'eternity',56:'revolve',64:'raven',65:'stars',66:'iris',74:'seasons',75:'butterfly',82:'tiger',84:'bastion',18:'screen',83:'cascade'}
 const labels=['愿力','雷眼','反制','雷眼追击','蓄能','待发愿力']
-const details=['每支付1点出牌能量积攒1点，上限9。满轮拔刀对全体造成36点伤害，返1能量并抽1张牌。','打出攻击牌后消耗1层，追击4点伤害。跨回合保留。','每完全格挡一段敌方攻击，消耗1层，反击6点伤害。跨回合保留。']
-details.push('本回合已触发雷眼的次数。万雷归寂每次增加4点伤害，升级后每次增加5点。','下回合额外获得的能量。','下回合开始时获得的愿力。')
-const what={9:'额外愿力',11:'额外抽牌数',17:'每回合雷眼',20:'群体追击次数',26:'取回时的格挡',28:'剩余复制次数',34:'首次反制格挡',36:'反制额外伤害',39:'拔刀格挡',48:'首次反制获得的雷眼',56:'拔刀后获得的愿力',64:'首次追击格挡',65:'每三次追击获得的愿力',66:'追击额外伤害',74:'寄存获得的愿力',75:'取回获得的反制',82:'反制获得的雷眼',84:'计算格挡的层数上限',18:'本回合追击格挡',83:'本轮反制格挡'}
+const details={
+0:'当前有{Amount}点愿力，上限9。满轮拔刀对全体造成{Bonus}点伤害，额外获得1点能量并抽1张牌。',
+1:'剩余{Amount}层雷眼。攻击后消耗1层，基础追击伤害为6点。跨回合保留。',
+2:'剩余{Amount}层反制。完全格挡一段攻击后消耗1层，基础反击伤害为6点。',
+3:'本回合已触发{Amount}次雷眼追击。',
+4:'下回合额外获得{Amount}点能量。',5:'下回合开始时获得{Amount}点愿力。',
+9:'每回合首次实际支付至少2点能量出牌时，额外获得{Amount}点愿力。',
+11:'每溢出1点愿力，蓄积12点伤害，上限144。当前已蓄积{Bonus}点，下一次满轮拔刀时释放，随后再获得1点能量，抽{Amount}张牌。',
+17:'每回合开始时获得{Amount}层雷眼。',18:'本回合每次触发雷眼，获得{Amount}点格挡。',
+20:'每回合前{Amount}次雷眼追击对所有敌人生效。',
+26:'每次取回寄存牌时，获得{Amount}点格挡和{Bonus}点愿力。',
+28:'接下来{Amount}次取回攻击牌或技能牌时，获得一张本回合免费的临时复制。',
+34:'每轮首次触发反制时，获得{Amount}点格挡。',
+36:'反制额外造成{Amount}点伤害，每次反制获得2点愿力。',
+39:'每次拔刀时，获得{Amount}点格挡和1层雷眼。',
+48:'每轮首次反制时，获得{Amount}层雷眼，下回合额外获得1点能量。',
+56:'每回合至多触发一次，拔刀后立即获得{Amount}点愿力。',
+64:'每回合首次触发雷眼时，获得{Amount}点格挡。',
+65:'本回合每触发3次雷眼，获得{Amount}点愿力和{Bonus}点能量，抽{Bonus}张牌。',
+66:'每次雷眼追击额外造成{Amount}点伤害。',
+74:'每次成功寄存手牌时，获得{Amount}点愿力和{Bonus}层雷眼。',
+75:'每次取回寄存牌时，获得{Amount}层反制，抽{Bonus}张牌。',
+82:'每次反制时，额外获得{Amount}层雷眼。',
+83:'本轮每次反制，额外获得{Amount}点格挡并反击{Bonus}点。',
+84:'每回合开始时，每层反制提供3点格挡和1点愿力，最多计算{Amount}层。'}
 let levels='',calls=''
 for(let [i,field] of Object.entries(counters)){
  let id='Storm'+i
- let description=details[i]||cards[i][2].replace(/\d+\/\d+/g,x=>x.replace('/','或'))+'\n数字表示'+what[i]+'。'
- put('powers',id,{title:labels[i]||cards[i][0],description,smartDescription:description})
+ let description=details[i]
+ if(!description)throw Error('Missing status '+i)
+ put('powers',id,{title:labels[i]||cards[i][0],description:description.replaceAll("{Bonus}",({0:"72",11:"0",26:"2",74:"2",83:"10"})[i]||"1"),smartDescription:description})
  cs+='[RegisterPower] public sealed class '+id+'():StormStatus('+i+');\n'
  levels+=i+'=>s.'+field+','
  calls+='await SyncBadge<'+id+'>(c,'+i+');\n'
@@ -100,27 +126,20 @@ assets.set('Ei.ctex',tex(1024,1536,sample))
 assets.set('Narukami.ctex',tex(320,320,(x,y)=>sample(x+420,y+3)))
 assets.set('Face.ctex',atlasEntry('Face'))
 assets.set('Camp.ctex',atlasEntry('Camp'))
+const bloom=require('./bloom.cjs')
 function atlasEntry(key){
  const b=fs.readFileSync('obj/'+key+'.raw')
  const w=b.readUInt32LE(0), h=b.readUInt32LE(4)
+ if(key.startsWith("card"))return require("./frame.cjs")(b,w,h,tex)
  return tex(w,h,(x,y)=>{
   const p=8+4*(y*w+x)
-  return [b[p+2],b[p+1],b[p],b[p+3]]
+  const rgba=[b[p+2],b[p+1],b[p],b[p+3]];return key==="poster"?bloom(x,y,rgba):rgba
  })
 }
 assets.set('Visitor.ctex',atlasEntry('visitor'))
 assets.set('Poster.ctex',atlasEntry('poster'))
-names.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('card'+i)))
-items.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('relic'+i)))
+names.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('card'+(id==='DivineNaginata'?3:i))))
+items.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('relic'+(id==='EternalMusou'?0:i))))
 roads.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('event'+i)))
 for(const id of ['portrait','select'])assets.set(id+'.tscn',fs.readFileSync(id+'.tscn'))
 require('./pack.cjs')(loc,assets)
-
-
-
-
-
-
-
-
-

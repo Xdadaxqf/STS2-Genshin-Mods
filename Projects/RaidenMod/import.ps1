@@ -53,6 +53,7 @@ foreach($source in 16,27,45,29,34,46,32,47,31,35,18,48){
  Copy-Item "obj/Illustrations/card$source.png" "obj/Illustrations/card$index.png"
  $index++
 }
+. ./trophies.ps1
 node generate.cjs
 
 
