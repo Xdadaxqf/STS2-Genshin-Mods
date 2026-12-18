@@ -1,0 +1,56 @@
+[HT] 31 event cases PASS
+[HT] animation triggers and recovery PASS
+[HT] tooth CARD.HUTAO_MOD_CARD_BUTTERFLY_SPEAR upgraded=False
+[HT] tooth CARD.HUTAO_MOD_CARD_BUTTERFLY_SPEAR upgraded=True
+[HT] refined combat PASS
+[HT] 9 relics and 2 deliveries PASS
+[HT] cue sequence PASS
+[HT] EDGES PASS
+[HT] life thresholds, previews, enemy damage, reentry, controlled heals PASS
+[HT] ButterflyVeil 100 vs 38 block = 12 HP loss, 4x24 vs 30 = 18, payment, cap, full hand, expiry PASS
+[HT] 3 combos normal and upgraded PASS
+[HT] zero cost, healing and payment limits PASS
+[HT] ALL descriptions PASS
+[HT] ALL plays 174 PASS
+[HT] PASS textures 132
+[HT] act 1 ACT.OVERGROWTH EVENT.NEOW ENCOUNTER.THE_KIN_BOSS events=2 PASS
+[HT] act 2 ACT.HIVE EVENT.PAEL ENCOUNTER.KAISER_CRAB_BOSS events=3 PASS
+[HT] act 3 ACT.GLORY EVENT.NONUPEIPE ENCOUNTER.TEST_SUBJECT_BOSS events=2 PASS
+[HT] 48 camp seats PASS
+[HT] 2 Walnut ownership PASS
+[HT] 4 seats EVENT.HUTAO_MOD_EVENT_BEYOND_DOOR PASS
+[HT] 4 seats EVENT.HUTAO_MOD_EVENT_LOST_LETTER PASS
+[HT] 4 seats EVENT.HUTAO_MOD_EVENT_OLD_LEDGER PASS
+[HT] 4 seats EVENT.HUTAO_MOD_EVENT_PAPER_PAIR PASS
+[HT] 4 seats EVENT.HUTAO_MOD_EVENT_SNOW_CHIME PASS
+[HT] TEAM PASS
+[HT] camp count=2 models=MultiplayerScalingModel,GojoCombatWordSingleton,GojoRunSetup,KeQiuCombatSingleton
+[HT] double n=1 55 -> 99/99 StrengthPower=2 PlatingPower=2 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double n=1 165 -> 297/297 StrengthPower=2 PlatingPower=2 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double n=1 360 -> 648/648 StrengthPower=2 PlatingPower=6 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double veil n=1 hp=8 PASS
+[HT] camp count=2 models=MultiplayerScalingModel,GojoCombatWordSingleton,GojoRunSetup,KeQiuCombatSingleton
+[HT] double n=2 55 -> 99/99 StrengthPower=2 PlatingPower=6 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double n=2 165 -> 297/297 StrengthPower=2 PlatingPower=6 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double n=2 360 -> 648/648 StrengthPower=2 PlatingPower=18 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double veil n=2 hp=8 PASS
+[HT] camp count=2 models=MultiplayerScalingModel,GojoCombatWordSingleton,GojoRunSetup,KeQiuCombatSingleton
+[HT] double n=4 55 -> 99/99 StrengthPower=2 PlatingPower=14 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double n=4 165 -> 297/297 StrengthPower=2 PlatingPower=14 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double n=4 360 -> 648/648 StrengthPower=2 PlatingPower=42 KeQiuBuffDoublePower=1
+[HT] after +2 str=4
+[HT] double veil n=4 hp=8 PASS
+[HT] DOUBLE PASS
+[INFO] Calling initializer method of type HutaoMod.Entry for HutaoMod, Version=0.8.1.0, Culture=neutral, PublicKeyToken=null
+[INFO] [com.ritsukage.sts2-RitsuLib] [AutoRegister] Processed assembly 'HutaoMod': 129 operation(s), 129 succeeded, 0 failed.
+[INFO] [Startup] Resource stats (main menu loaded (complete)): StaticMem=0B, VRAM=0B, Objects=10,072, Resources=827, Nodes=1,971, CachedAssets=5
+隔离测试采用本地多人对象和单机网络服务，没有覆盖真人联机投票与重连。模拟对局不表示实际通关率。
+无界面测试有启动任务、纹理、缺失假人节点与退出资源警告。未手动验证选牌和战斗画面。

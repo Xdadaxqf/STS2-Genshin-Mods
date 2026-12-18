@@ -33,7 +33,7 @@ module.exports=(loc,assets)=>{
  add('Zhongli.ctex',atlas(0,0,1254,1254));
  add('Warden.ctex',atlas(342,0,270,270));
  const portraits=require('./portraits.cjs');
- assets.forEach((id,n)=>add(id+'.ctex',n<93?portraits.texture(id):n<111?require("./extras.cjs").relic(n-93):require("./ui.cjs").vial(n-111)));
+ assets.forEach((id,n)=>add(id+'.ctex',n<95?portraits.texture(id):n<113?require("./extras.cjs").relic(n-95):require("./ui.cjs").vial(n-113)));
  require("./ui.cjs").pack(add);
  require('./extras.cjs')(add);
  for(const id of [...require('./encounters.json').map(row=>row[0]),'NorthBank','MintVault'])add(id+'.ctex',require('./ui.cjs').eventArt(id));

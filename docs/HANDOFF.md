@@ -4,27 +4,28 @@
 
 ---
 
-## 1. 当前状态快照（2026-12-18）
+## 1. 当前状态快照（2026-12-19，Codex 当日工作整理入库）
 
 | 字段 | 当前值 |
 |---|---|
-| **本地工作区** | `f:\S2mod\repo` |
+| **本地工作区** | 活项目 `F:\GPT\STS2-Modding`；Qoder 工作区 `f:\S2mod\repo`（两端工作已合并到同一 `origin/main`） |
 | **远端仓库** | `https://github.com/Xdadaxqf/STS2-Genshin-Mods.git`（`origin`） |
-| **当前分支与基线** | `main` 跟踪并已同步至 `origin/main`（包含文档体系 + `DEF-001`~`DEF-004` 修复加固） |
-| **GeoMod（钟离）版本** | `0.10.8`（`GeoMod.csproj`、`GeoMod.json`、`README.md`、`AGENTS.md` 已全部对齐） |
-| **RaidenMod（雷电影）版本** | `0.7.1`（`RaidenMod.csproj`、`RaidenMod.json`、`Projects/RaidenMod/README.md`、`README.md` 已全部对齐） |
+| **当前分支与基线** | `main` 跟踪 `origin/main`：已保留文档体系、`GenshinUpdater` 与发版加固，并合入 Codex 当日三模组工作 |
+| **GeoMod（钟离）版本** | `0.10.18`（`GeoMod.csproj`、`GeoMod.json`、`README.md`、`AGENTS.md` 已对齐；安装目录同为 0.10.18） |
+| **RaidenMod（雷电影）版本** | `0.8.7`（`RaidenMod.csproj`、`RaidenMod.json`、`Projects/RaidenMod/README.md`、`README.md` 已对齐；安装目录同为 0.8.7） |
+| **HutaoMod（胡桃）版本** | `0.9.0`（首次入库：`Projects/HutaoMod`、`build.ps1`、`README.md`、`publish.ps1` 登记已补齐；安装目录同为 0.9.0） |
 | **GenshinUpdater（更新器）版本** | `0.2.0`（`schema_version: 2` 文件级增量 + 腾讯云 COS 私有桶 5 分钟动态预签名，已实测通过） |
-| **当前线上 Beta Release** | `beta-20261218-02`（`https://sts2.zcsb.ltd/health` `cos_enabled: true`，COS 实测 73.9~89.2 Mbps） |
-| **本机工具状态** | ✅ `git 2.52.0.windows.1`、`node v24.21.0`、`.NET 9.0.321`、PS 5.1、Steam 游戏（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuDir` 均已就绪 ｜ ❌ 缺 `pwsh`、`ffmpeg`、`gh` |
-| **工作区状态** | 干净，与 `origin/main` 同步 |
+| **当前线上 Beta Release** | `beta-20261218-02`（仍是较早版本；**本轮只推源码，未发新 Release、未更新自动更新清单**） |
+| **本机工具状态** | Qoder 机：`git 2.52.0`、`node v24.21.0`、`.NET 9.0.321`、PS 5.1、`E:\Steam\...` 游戏与 RitsuLib；活机：`F:\SteamLibrary\...` 游戏/RitsuLib、`F:\GPT\STS2-Modding\Tools\dotnet`，`git` 不在全局 PATH（整理时使用临时 MinGit） |
+| **工作区状态** | 本轮整理已提交并推送至 `origin/main`；本地验证包见 `AGENTS.md` §1，均未上传 Release |
 
 ---
 
 ## 2. 交接必读 5 分钟清单
 
-1. **确认真相来源**：`f:\S2mod\repo` 已同步至 GitHub 最新 `origin/main`（见 [INDEX.md](INDEX.md) 顶部基线）；若你同时在活机 `F:\GPT\STS2-Modding` 工作，开始改动前务必先比对两端文件时间戳与提交记录，避免相互覆盖。
+1. **确认真相来源**：先以 GitHub `origin/main` 最新提交为准（见 [INDEX.md](INDEX.md) 顶部基线）。活机源码在 `F:\GPT\STS2-Modding`；HutaoMod 首次入库前位于 Codex `new-chat-15\work\HutaoMod`，现已整理到 `Projects\HutaoMod`。开始改动前务必比对文件时间戳与提交记录，避免相互覆盖。
 2. **先看红线再动手**：改动 GeoMod 黄金屋、地图、卡牌、构建脚本或**新增 Mod 包**前，必读 [ARCHITECTURE.md](ARCHITECTURE.md) §5（含新增 Mod 必须同步登记 `Tools/Release/publish.ps1` 的全部点位）。
-3. **版本对齐基准**：`DEF-001` 漂移已关闭，后续改动任何模组版本时仍须以 `.csproj` / `.json`（以及 `GenshinUpdater/Main.cs`）与本看板保持四处对齐。
+3. **版本对齐基准**：后续改动任何模组版本时，仍须以 `.csproj` / `.json`（以及 `GenshinUpdater/Main.cs`）与本看板、`README.md`、`AGENTS.md` 对齐。当前源码版本：GeoMod `0.10.18` / RaidenMod `0.8.7` / HutaoMod `0.9.0` / GenshinUpdater `0.2.0`。
 4. **明确本机能力边界**：当前机器已具备 `.NET 9.0.321` + Steam 游戏/RitsuLib 编译、Node 校验与中转单测能力；仅缺 `pwsh`、`ffmpeg`、`gh` CLI 与 GeoMod 原始语音源。
 
 ---
@@ -33,8 +34,9 @@
 
 | 优先级 | 任务 | 关联文档/缺陷 | 建议执行环境 |
 |---|---|---|---|
-| **P1** | 完成 `DEF-002`/`DEF-003` 的实机收尾验证（`build.ps1 -SkipAudio` 全流程与 `StoryArt.cs` 多分辨率事件窗口缩放；`GeoTest=True/False` 及双模组 `.NET 9` 编译已通过） | [DEF-002](DEFECTS.md#def-002) ~ [DEF-004](DEFECTS.md#def-004) | 本机或活机实机 |
-| **P3** | 安排实机验收走查（新宿→黄金屋完整手打、三阶段蓝鲸、0.10.8/0.7.1 宽幅事件与手势、联机火堆） | [DEF-006](DEFECTS.md#def-006) / [PROGRESS.md](PROGRESS.md) | 活机实机 |
+| **P1** | 实机验收 Codex 当日新内容：黄金屋自动追加与全角色额外幕、试炼之契、须臾百梦三阶段/机械手、胡桃半血与蝶隐；完成 `DEF-002`/`DEF-003` 实机收尾 | [DEF-006](DEFECTS.md#def-006) / [PROGRESS.md](PROGRESS.md) | 活机实机 |
+| **P2** | 验收后按 `docs/WORKFLOW.md` 发新 Release 并更新自动更新清单；发版前确认 HutaoMod 是否设为 `required: true` | [WORKFLOW.md](WORKFLOW.md) / [UPDATER_DESIGN.md](UPDATER_DESIGN.md) | 发版机 |
+| **P3** | 补看宽幅事件与手势、多目标敌人特效节拍、真人联机火堆/选牌同步与长期数值平衡 | [PROGRESS.md](PROGRESS.md) §4.2 | 活机实机 |
 
 ---
 
@@ -50,6 +52,16 @@
 ---
 
 ## 5. 交接日志（Handover Log）
+
+### 2026-12-19 — Codex 当日工作整理入库（GeoMod `0.10.18` / RaidenMod `0.8.7` / HutaoMod `0.9.0`）
+- **完成项**：
+  - 以远端 `origin/main`（含 `GenshinUpdater`、`docs/`、发版加固与更新器文档）为基线，合入 Codex 在活项目 `F:\GPT\STS2-Modding` 的 98 个变更路径（不含个人草稿 `新建 文本文档.txt`）。
+  - `GeoMod 0.10.18`：取消赴约投票、自动追加黄金屋与全角色额外幕、黄金屋数值/表现加强、古老牙齿匹配、营火“试炼之契”及逐阶奖励。
+  - `RaidenMod 0.8.7`：静态伤害回调修复、86 张独立插画与商店座次、0.8.0 单流派调整、须臾百梦短幕与三阶段机械手/风暴。
+  - `HutaoMod 0.9.0` 源码首次加入 `Projects/HutaoMod`（88 卡、11 遗物、5 事件、132 纹理；血梅香、彼岸/濒危、蝶隐），新增 `build.ps1`、`README.md`，保留 `DEVNOTES-0.8.1.txt`、`verification.txt` 与 `Hutao-review.html`。
+  - `Tools/Release/publish.ps1` 完成 HutaoMod 登记（目录、文件名、保留策略、产物候选、构建/校验入口、默认 Mods 与白名单）；`GeoMod.csproj` 合并保留 9 个测试排除并新增 `TrialTest.cs`（共 10 个）。
+  - 更新 `README.md`、`AGENTS.md`、`Projects/RaidenMod/README.md`、`Projects/HutaoMod/README.md` 与 `docs/*`，明确**源码已更新但未发版**。
+- **验证与未验证**：沿用 Codex 当日日志（Geo/Raiden 的 Release 构建、`check.cjs`、隔离引擎 PASS；Hutao 的 `audit.cjs`/`verification.txt`），本轮另做仓库整合校验（见 `docs/REVIEWS.md` `REV-20261219-01`）。真人实机、联机、完整手打与结算仍未验证；线上 Release 未更新。
 
 ### 2026-12-18（续 3）— 升级腾讯云 COS 私有桶 + 文件级增量更新（`beta-20261218-02`）与文档体系同步
 - **完成项**：

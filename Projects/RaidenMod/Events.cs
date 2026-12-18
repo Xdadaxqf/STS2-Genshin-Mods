@@ -19,10 +19,29 @@ public abstract class EiEvent(int id):ModEventTemplate{
    }
    return new EventOption(this,Pick,stem,[]);
   }
-  if(p.Character is not Narukami)return [
-   Choice("GOLD",true,()=>PlayerCmd.GainGold(35,p)),
-   Choice("REST",true,()=>CreatureCmd.Heal(me,8)),
-   Choice("LEAVE",true,()=>Task.CompletedTask)];
+
+  bool Up(CardModel card)=>card.IsUpgradable;
+  bool Remove(CardModel card)=>card.IsRemovable;
+
+  async Task PickCard(Func<CardModel,bool> filter,bool remove=false){
+   if(remove){
+    var card=(await CardSelectCmd.FromDeckForRemoval(p,new CardSelectorPrefs(CardSelectorPrefs.RemoveSelectionPrompt,1),x=>filter(x))).Single();
+    await CardPileCmd.RemoveFromDeck(card);
+   }else{
+    var card=(await CardSelectCmd.FromDeckGeneric(p,new CardSelectorPrefs(CardSelectorPrefs.UpgradeSelectionPrompt,1),x=>filter(x))).Single();
+    CardCmd.Upgrade(card);
+   }
+  }
+  if(p.Character is not Narukami){
+   bool Blade(CardModel x)=>Up(x)&&x.Type==CardType.Attack;
+   var leave=Choice("LEAVE",true,()=>Task.CompletedTask);
+   return id switch{
+    0=>[Choice("GOLD",p.Deck.Cards.Any(Attack),async()=>{await PickCard(Attack,true);await PlayerCmd.GainGold(30,p);}),Choice("REST",p.Deck.Cards.Any(Skill),()=>PickCard(Skill)),leave],
+    1=>[Choice("GOLD",p.Deck.Cards.Any(Blade),()=>PickCard(Blade)),Choice("REST",me.MaxHp>4&&p.Deck.Cards.Any(Remove),async()=>{await PickCard(Remove,true);await CreatureCmd.LoseMaxHp(c,me,4,null);}),leave],
+    2=>[Choice("GOLD",p.Gold>=25,async()=>{await PlayerCmd.LoseGold(25,p);await CreatureCmd.Heal(me,20);}),Choice("REST",true,async()=>{await CreatureCmd.GainMaxHp(me,2);await CreatureCmd.Heal(me,5);}),leave],
+    _=>[Choice("GOLD",p.Gold>=42&&p.Deck.Cards.Any(Remove),async()=>{await PickCard(Remove,true);await PlayerCmd.LoseGold(42,p);}),Choice("REST",true,()=>PlayerCmd.GainGold(42,p)),leave]
+   };
+  }
   async Task Gain<T>(bool plus=false) where T:CardModel{
    var x=p.RunState.CreateCard<T>(p);
    if(plus)CardCmd.Upgrade(x);

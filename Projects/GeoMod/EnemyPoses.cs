@@ -78,7 +78,8 @@ internal sealed partial class GoldRig
                 }
             suit.UV = uv;
         }
-        float H = role == 4 ? phase == 2 ? 410 : 351 : role == 3 ? 340 : 277;
+        if (role == 4) { PoseDuel(idle); return; }
+        float H = role == 3 ? 340 : 277;
         float rhythm = clock * (role == 1 ? 2.15f : 2.9f) + role;
         float breathing = Sin(rhythm);
         float cast = score.Length > 0 ? Sin(PI * elapsed / score.Length) : 0;
@@ -132,4 +133,5 @@ internal sealed partial class GoldRig
  }
 #endif
 }
+
 

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-One-click release builder for GeoMod / RaidenMod / GenshinUpdater.
+One-click release builder for GeoMod / RaidenMod / HutaoMod / GenshinUpdater.
 
 .DESCRIPTION
 Builds (optional), validates versions, packages assets (schema_version 2
@@ -92,6 +92,7 @@ function Get-ModProjectDir {
   switch ($ModId) {
     'GeoMod' { return (Join-Path $RepoRoot 'Projects\GeoMod') }
     'RaidenMod' { return (Join-Path $RepoRoot 'Projects\RaidenMod') }
+    'HutaoMod' { return (Join-Path $RepoRoot 'Projects\HutaoMod') }
     'GenshinUpdater' { return $script:UpdaterProjectDir }
     default { throw "Unsupported mod: $ModId" }
   }
@@ -102,6 +103,7 @@ function Get-ModFileNames {
   switch ($ModId) {
     'GeoMod' { return @('GeoMod.dll', 'GeoMod.json', 'GeoMod.pck', 'effects.json') }
     'RaidenMod' { return @('RaidenMod.dll', 'RaidenMod.json', 'RaidenMod.pck') }
+    'HutaoMod' { return @('HutaoMod.dll', 'HutaoMod.json', 'HutaoMod.pck') }
     'GenshinUpdater' { return @('GenshinUpdater.dll', 'GenshinUpdater.json', 'updater.json') }
     default { throw "Unsupported mod: $ModId" }
   }
@@ -112,6 +114,7 @@ function Get-PreserveFiles {
   switch ($ModId) {
     'GeoMod' { return @('effects.json', '.geo-managed') }
     'RaidenMod' { return @() }
+    'HutaoMod' { return @() }
     'GenshinUpdater' { return @('updater.json') }
     default { throw "Unsupported mod: $ModId" }
   }
@@ -162,7 +165,7 @@ function Read-ModMetadata {
     if ($csprojVersion -ne $version) {
       throw "Version mismatch for ${ModId}: $ModId.csproj=$csprojVersion, $ModId.json=$version"
     }
-  } elseif ($ModId -eq 'GeoMod' -or $ModId -eq 'RaidenMod') {
+  } elseif ($ModId -eq 'GeoMod' -or $ModId -eq 'RaidenMod' -or $ModId -eq 'HutaoMod') {
     throw "Missing project file: $csprojPath"
   }
 
@@ -194,6 +197,16 @@ function Invoke-RaidenBuild {
   }
   & $buildScript
   if ($LASTEXITCODE -ne 0) { throw "RaidenMod build failed (exit $LASTEXITCODE)" }
+}
+
+function Invoke-HutaoBuild {
+  Write-Host '[publish] Building HutaoMod...'
+  $buildScript = Join-Path $RepoRoot 'Projects\HutaoMod\build.ps1'
+  if (-not (Test-Path -LiteralPath $buildScript -PathType Leaf)) {
+    throw "Missing HutaoMod build script: $buildScript"
+  }
+  & $buildScript
+  if ($LASTEXITCODE -ne 0) { throw "HutaoMod build failed (exit $LASTEXITCODE)" }
 }
 
 function Invoke-UpdaterBuild {
@@ -250,6 +263,16 @@ function Invoke-ContentChecks {
       Pop-Location
     }
   }
+  if ($Mods -contains 'HutaoMod') {
+    Write-Host '[publish] Running HutaoMod checks...'
+    Push-Location (Join-Path $RepoRoot 'Projects\HutaoMod')
+    try {
+      & node audit.cjs
+      if ($LASTEXITCODE -ne 0) { throw 'HutaoMod checks failed' }
+    } finally {
+      Pop-Location
+    }
+  }
 }
 
 function Resolve-ArtifactFiles {
@@ -282,6 +305,14 @@ function Resolve-ArtifactFiles {
       $candidates = @(
         (Join-Path $RepoRoot 'Projects\RaidenMod\dist\RaidenMod'),
         (Join-Path $RepoRoot 'Output\RaidenMod')
+      )
+    }
+    'HutaoMod' {
+      $candidates = @(
+        (Join-Path $ProjectDir 'dist\HutaoMod'),
+        (Join-Path $RepoRoot 'Output\HutaoMod'),
+        (Join-Path $ProjectDir 'bin\Release\net9.0'),
+        $ProjectDir
       )
     }
     'GenshinUpdater' {
@@ -384,11 +415,11 @@ if (-not [string]::IsNullOrWhiteSpace($UpdaterDir)) {
   $UpdaterProjectDir = Resolve-FullPath $UpdaterDir $RepoRoot
 }
 
-$supportedMods = @('GenshinUpdater', 'GeoMod', 'RaidenMod')
+$supportedMods = @('GenshinUpdater', 'GeoMod', 'RaidenMod', 'HutaoMod')
 if (-not $PSBoundParameters.ContainsKey('Mods')) {
-  $Mods = @('GeoMod', 'RaidenMod')
+  $Mods = @('GeoMod', 'RaidenMod', 'HutaoMod')
   if (Test-Path -LiteralPath $UpdaterProjectDir -PathType Container) {
-    $Mods = @('GenshinUpdater', 'GeoMod', 'RaidenMod')
+    $Mods = @('GenshinUpdater', 'GeoMod', 'RaidenMod', 'HutaoMod')
   }
 } else {
   $Mods = @(
@@ -489,6 +520,7 @@ if (-not $SkipBuild) {
     switch ($modId) {
       'GeoMod' { Invoke-GeoBuild }
       'RaidenMod' { Invoke-RaidenBuild }
+      'HutaoMod' { Invoke-HutaoBuild }
       'GenshinUpdater' { Invoke-UpdaterBuild -ProjectDir $UpdaterProjectDir }
     }
   }

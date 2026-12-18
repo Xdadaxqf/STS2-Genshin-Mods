@@ -48,12 +48,37 @@ foreach($sheet in 0..8){
   }
  }finally{$bitmap.Dispose()}
 }
-$index=73
-foreach($source in 16,27,45,29,34,46,32,47,31,35,18,48){
- Copy-Item "obj/card$source.raw" "obj/card$index.raw"
- Copy-Item "obj/Illustrations/card$source.png" "obj/Illustrations/card$index.png"
- $index++
+# Dedicated art for the late cards and previously similar motifs.
+function Import-CardSheet([string]$file,[int[]]$ids,[int]$cols,[int[]]$edges){
+ $atlas=[Drawing.Bitmap]::FromFile((Resolve-Path $file))
+ try{
+  for($i=0;$i -lt $ids.Count;$i++){
+   $id=$ids[$i]; $row=[int][Math]::Floor($i/$cols); $col=$i%$cols
+   $left=[int]($atlas.Width*$col/$cols)+2
+   $top=$edges[$row]+2
+   $w=[int]($atlas.Width/$cols)-4
+   $h=$edges[$row+1]-$top-2
+   if($cols -eq 4){$outW=400;$outH=304}
+   else{
+    $outW=500;$outH=380
+    if($id -in 30,47,52,66){$top+=42;$h-=84}
+    if($id -eq 85){$h-=75}
+    if($id -eq 58){$h-=56}
+   }
+   $cell=[Drawing.Bitmap]::new($outW,$outH)
+   $pen=[Drawing.Graphics]::FromImage($cell)
+   try{
+    $pen.InterpolationMode=[Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $pen.PixelOffsetMode=[Drawing.Drawing2D.PixelOffsetMode]::Half
+    $pen.DrawImage($atlas,[Drawing.Rectangle]::new(0,0,$outW,$outH),[Drawing.Rectangle]::new($left,$top,$w,$h),[Drawing.GraphicsUnit]::Pixel)
+    Export-Texture $cell "card$id"
+    $cell.Save("$pwd/obj/Illustrations/card$id.png",[Drawing.Imaging.ImageFormat]::Png)
+   }finally{$pen.Dispose();$cell.Dispose()}
+  }
+ }finally{$atlas.Dispose()}
 }
+Import-CardSheet 'Art/09.png' (73..84) 4 @(0,312,626,941)
+Import-CardSheet 'Art/10.png' @(30,47,52,66,85,58) 3 @(0,512,1024)
 . ./trophies.ps1
 $index=0
 foreach($id in 'Statue','Puppet','Sweet','Spring'){
@@ -65,7 +90,16 @@ foreach($id in 'Statue','Puppet','Sweet','Spring'){
 }
 $b=[Drawing.Bitmap]::FromFile((Resolve-Path Hands.png))
 try{Export-Texture $b hands}finally{$b.Dispose()}
+$sheet=[Drawing.Bitmap]::FromFile((Resolve-Path Art/Ancients.png))
+try{
+ foreach($i in 0,1){
+  $rect=[Drawing.Rectangle]::new(($i*$sheet.Width/2+4),($sheet.Height/2+4),($sheet.Width/2-8),($sheet.Height/2-8))
+  $cell=$sheet.Clone($rect,$sheet.PixelFormat)
+  try{Export-Texture $cell ("card"+(86+$i));$cell.Save("$pwd/obj/Illustrations/card$(86+$i).png",[Drawing.Imaging.ImageFormat]::Png)}finally{$cell.Dispose()}
+ }
+}finally{$sheet.Dispose()}
 node generate.cjs
+
 
 
 

@@ -11,6 +11,11 @@ for(let i=0;i<n;i++){
 }
 let powers=JSON.parse(files['localization/zhs/powers.json'])
 let src=fs.readFileSync('Combat.cs','utf8'),catalog=fs.readFileSync('Catalog.cs','utf8')
+// CalculatedDamageVar rejects callbacks bound to an AbstractModel/card instance.
+for(const name of ['TriggerMultiplier','ChargeMultiplier']){
+ assert(new RegExp('static decimal '+name+'\\(').test(src),name+' must be static')
+ assert(src.includes('WithMultiplier('+name+')'),name+' must be used by WithMultiplier')
+}
 for(let [,id] of catalog.matchAll(/class (Storm\d+)\(/g)){
  assert(files[id+'.ctex']&&powers['RAIDEN_MOD_POWER_'+id.toUpperCase()+'.title'],id)
 }
@@ -34,7 +39,7 @@ for(let pair of [[51,53],[62,62]]){
 }
 
 const cards=JSON.parse(files['localization/zhs/cards.json'])
-assert.equal(Object.keys(cards).filter(k=>k.endsWith('.title')).length,90)
+assert.equal(Object.keys(cards).filter(k=>k.endsWith('.title')).length,92)
 assert(cards['RAIDEN_MOD_CARD_CONVERGENCE.description'].includes('{CalculatedDamage:diff()}'))
 assert(!/\d或\d|每回合仍只能拔刀|每回合限一次|每回合一次。/.test(JSON.stringify([powers,cards])))
 for(const amount of [6,9,15])assert.equal(powers['RAIDEN_MOD_POWER_STORM39.smartDescription'].replace('{Amount}',amount),'每次拔刀时，获得'+amount+'点格挡和{Bonus}层雷眼。')
@@ -45,10 +50,10 @@ for(const [,name] of catalog.matchAll(/class (\w+)\(\):EiCard\(/g)){
  for(let p=55;p<b.length;p+=4)assert(b[p]===255,name)
  total++
 }
-assert.equal(total,86)
-console.log('86 full-frame textures and status text OK')
+assert.equal(total,88)
+console.log('88 full-frame textures and status text OK')
 // Execute the slash branch with deterministic command substitutes.
-let branch=src.split('case 4:')[1].split('case 5:')[0].replaceAll('await ','').replaceAll('int ','let ').replace('FullHit','((tide?108:72)+(s.storedDamage??0))').replace('Has<TideGuard>()','tide').replace('bool chain=CanChain','let chain=!s.used&&s.triggers>0&&s.charge>=3&&s.charge<9&&Ready').replace('bool first','let first').replace('Has<Milk>()','false').replace('break;','')
+let branch=src.split('case 4:')[1].split('case 5:')[0].replaceAll('await ','').replaceAll('int ','let ').replace('FullHit','((tide?108:72)+(s.storedDamage??0))').replace('Has<TideGuard>()','tide').replace('bool chain=CanChain','let chain='+src.split('internal bool CanChain=>')[1].split(';')[0]).replace('bool first','let first').replace('Has<Milk>()','false').replace('break;','')
 let blocked=0,aoe=false
 let Refined=false,tide=false
 const slash=eval('(Ready,Block,Hit)=>{'+branch+'}')
@@ -68,9 +73,9 @@ s.charge=9;swing(true);assert.deepEqual([damage,energy,draws],[107,2,2])
 const base=+src.match(/CalculationBaseVar\((\d+)m/)[1],extra=+src.match(/ExtraDamageVar\((\d+)m/)[1]
 for(const upgraded of [0,1])for(const t of [0,1,3,10,100]){
  const a=+src.split("if(index==42){")[1].match(/CalculationBase.UpgradeValueBy\((\d+)m/)[1],b=+src.match(/ExtraDamage.UpgradeValueBy\((\d+)m/)[1]
- assert.equal(base+upgraded*a+(extra+upgraded*b)*t,upgraded?22+9*t:16+7*t)
+ assert.equal(base+upgraded*a+(extra+upgraded*b)*t,upgraded?22+7*t:16+5*t)
 }
-assert(src.includes('case 42:await Hit((int)card.DynamicVars.CalculatedDamage.Calculate(null),true)'))
+assert(src.includes('case 42:int burst=(int)card.DynamicVars.CalculatedDamage.Calculate(null);s.eye-=SpareEyes;await Hit(burst,true)'))
 console.log('Slash thresholds, repeated hits, refund, Shell, status stacking and damage coefficients OK')
 for(let overflow of [0,1,4,12,17]){
  s={charge:8,dreams:1,dream:2,storedDamage:0};damage=draws=energy=0
@@ -79,7 +84,7 @@ for(let overflow of [0,1,4,12,17]){
  Charge(9);swing();assert.equal(damage,144+Math.min(144,12*overflow))
 }
 s={charge:9,dream:0,storedDamage:0};Charge(5);assert.equal(s.storedDamage,0)
-s.dreams=1;s.dream=3;Charge(6);Charge(-3);damage=0;swing();assert.equal(s.storedDamage,72);Charge(9);swing();assert.equal(damage,174)
+s.dreams=1;s.dream=3;Charge(6);Charge(-3);damage=0;swing();assert.equal(s.storedDamage,72);Charge(9);swing();assert.equal(damage,30+72+72+2*12)
 const more=src.split('\n').filter(x=>/case (27|38|39|45|47|53|56|57|62|63|80|84):/.test(x)).join('\n').replaceAll('await ','').replace('int i','let i').replace('Math.Min','Math.min').replaceAll('Math.Min','Math.min')
 const card={},Block=v=>blocked+=v,run=eval('(id)=>{switch(id){'+more+'}}')
 for(up of [false,true]){
@@ -118,15 +123,17 @@ for(const [i,[name,kind,desc]] of pool.entries()){
  assert.deepEqual(values.sort(),pairs.sort(),name)
 }
 const simple=src.split('\n').filter(x=>/case (6|15|23|40|43):/.test(x)).join('\n').replaceAll('await ','')
-const testCommon=eval('(i,StoreOne)=>{switch(i){'+simple+'}}')
+const testCommon=eval('(i,StoreOne)=>{switch(i){'+simple.replace('int flowDraw','let flowDraw')+'}}')
 for(up of [false,true]){
  s={charge:0,eye:0};damage=blocked=draws=0
  testCommon(6);assert.equal(s.charge,up?4:3)
- testCommon(15);assert.equal(s.eye,up?5:4)
+ testCommon(15);assert.equal(s.eye,up?4:3)
  testCommon(40);assert.equal(damage,up?14:10)
  testCommon(23,()=>false);assert.deepEqual([blocked,draws],[0,1])
  testCommon(23,()=>true);assert.deepEqual([blocked,draws],[3,up?3:2])
- testCommon(43,()=>true);assert.deepEqual([s.eye,s.charge],up?[10,6]:[7,5])
+ testCommon(43,()=>false);assert.equal(blocked,3)
+ testCommon(43,()=>true);assert.deepEqual([s.eye,s.charge,s.craneDraw,blocked],up?[6,4,1,12]:[4,3,1,9])
+ s.eye=4;draws=0;testCommon(15);assert.equal(draws,2)
 }
 console.log('36 common card value pairs and conditional effects verified')
 const upgraded=x=>x.replace(/(\d+)\/(\d+)/g,'$2')
@@ -141,15 +148,16 @@ const code=ids.map(i=>src.split('\n').find(x=>x.includes('case '+i+':'))).join('
  .replaceAll('await ','').replace('int foes=Battle.HittableEnemies.Count;','').replace('Math.Max','Math.max')
  .replace('Battle.HittableEnemies.Any(x=>x.Monster?.IntendsToAttack==true)','incoming')
  .replace('s.charge/N(3,2)','Math.floor(s.charge/N(3,2))')
+const StoreOne=()=>false,Battle={HittableEnemies:{Count:1}}
 const resource=eval('(i,foes=1,incoming=true)=>{switch(i){'+code+'}}')
 for(up of [false,true]){
  function reset(charge=0){s={charge,eye:0,shadow:0,shadowCharge:0,nextCharge:0,screen:0,wide:0,raven:0,storedDamage:0};draws=0}
  const u=Number(up)
- for(const [i,amount] of [[2,3],[16,1],[18,2],[20,4],[40,1],[58,1],[60,2],[64,3],[72,2]]){
+ for(const [i,amount] of [[2,3],[16,1],[18,2],[20,4],[40,1],[58,1],[60,2],[64,3]]){
   reset();s.returned=card;resource(i);assert.equal(s.eye,amount+u,i)
  }
  reset();s.eye=1;resource(58);assert.equal(s.eye,1)
- reset();resource(60,1,false);resource(72);assert.equal(s.eye,0)
+ reset();resource(60,1,false);assert.equal(s.eye,0)
  for(let q=0;q<=9;q++){
   reset(q);resource(54);assert.equal(s.eye,Math.floor(q/(up?2:3)))
   reset(q);resource(49);assert.equal(s.charge,q<3?q+1+u:q)
@@ -251,7 +259,7 @@ Charge(-6);swing();assert.deepEqual([damage,s.charge,s.storedDamage],[15,2,288])
 Charge(1);swing();assert.equal(s.charge,0)
 Charge(9);swing();assert.deepEqual([damage,s.charge,s.storedDamage,energy,draws],[390,0,0,4,7])
 for(let q=3;q<=9;q++)for(let triggers of [0,1,4]){
- s={charge:q,triggers,storedDamage:0};swing();assert.equal(s.charge,triggers&&q<9?2:0)
+ s={charge:q,triggers,storedDamage:0};swing();assert.equal(s.charge,(triggers||q>=6)&&q<9?2:0)
 }
 assert(powers['RAIDEN_MOD_POWER_STORM86.smartDescription'].includes('{Amount}'))
 console.log('Mixed Dream stacks, bank preservation and full release, 21 combo thresholds passed')
@@ -272,3 +280,67 @@ for(const name of ['Point','Rock','Paper','Scissors']){
 }
 assert.equal(scenes.size,4);assert.equal(gestures.size,4)
 console.log('PASS four event scenes, four transparent hand gestures and pivots')
+const cardPrints=new Map()
+for(const [,name] of catalog.matchAll(/class (\w+)\(\):EiCard\(/g)){
+ const digest=crypto.createHash('sha256').update(files[name+'.ctex'].subarray(52)).digest('hex')
+ assert(!cardPrints.has(digest),name+' duplicates '+cardPrints.get(digest))
+ cardPrints.set(digest,name)
+}
+assert.equal(cardPrints.size,88)
+console.log('PASS 88 unique card illustrations')
+assert(files['Storm87.ctex'])
+assert(cards['RAIDEN_MOD_STORED_CARD.displayName'].includes('{StoredName}'))
+assert(catalog.includes('87=>s.StoredCount')&&catalog.includes('SyncBadge<Storm87>(c,87)'))
+assert(src.includes('StoredCount=>stored==null?0:1')&&src.includes('s.stored=null'))
+assert(!fs.readFileSync('Visual.cs','utf8').includes('Resources'))
+assert(fs.readFileSync('Status.cs','utf8').includes('HoverTipFactory.FromCard(card)'))
+console.log('PASS stored card badge linkage and native preview')
+
+for(const id of [86,87])for(const plus of [false,true])for(const used of [false,true]){
+ const state={used,eye:0,counter:0},result=[0,0,0]
+ const body=src.split('case '+id+':')[1].split('break;')[0].replaceAll('await ','')
+ new Function('s','N','Block','Draw','Charge',body)(state,(a,b)=>plus?b:a,...result.map((_,i)=>v=>result[i]+=v))
+ assert.deepEqual([...result,state.eye,state.counter],id===86?[plus?12:9,2,0,plus?7:5,0]:[plus?18:14,0,used?(plus?3:2):0,0,3])
+}
+console.log('PASS both new Ancient cards, base/plus before and after slash')
+// Run the live case bodies with deterministic substitutes for combat commands.
+const soloCases=src.split('\n').filter(x=>/case (30|41|72|75|82):/.test(x)).join('\n').replaceAll('await ','').replace('bool attack','let attack')
+const solo=eval('(i,t,StoreOne)=>{switch(i){'+soloCases+'}}')
+const spare=eval('()=>'+src.split('int SpareEyes=>')[1].split(';')[0].replace('Math.Clamp(s.eye-1,0,2)','Math.min(2,Math.max(0,s.eye-1))'))
+assert(src.includes('return m.Triggers+m.SpareEyes;'))
+const returnBody=src.split('int extraDraw=')[1].split('if(s.shadow>0)')[0].replaceAll('await ','').replace('CreatureCmd.GainBlock(Me,s.butterfly,ValueProp.Unpowered,null)','Block(s.butterfly)').replace('CardPileCmd.Draw(c,extraDraw,Owner)','Draw(extraDraw)')
+const CardType={Skill:1,Attack:2,Power:3}
+const retrieve=eval('(card)=>{let extraDraw='+returnBody+'}')
+const protect=eval('()=>{'+src.split('\n').find(x=>x.includes('if(s.armorHits>0)')).replace('await CreatureCmd.GainBlock(Me,3,ValueProp.Unpowered,null)','Block(3)')+'}')
+const nextTurn=eval('()=>{'+src.split('\n').find(x=>x.includes('s.followUp=s.tigerNext;'))+'}')
+for(up of [false,true]){
+ for(let eye=0;eye<=9;eye++)for(let hits=0;hits<=10;hits++){
+  s={eye};let spent=spare()
+  assert.equal(eye-spent,eye===0?0:Math.max(1,eye-2))
+  let newDamage=(up?22:16)+(hits+spent)*(up?7:5)
+  if(hits>=7)assert(newDamage<=(up?22:16)+hits*(up?9:7))
+ }
+ for(let incoming of [true,false])for(let counter of [0,1,5])for(let dead of [true,false]){
+  s={counter};damage=0;solo(30,{Monster:{IntendsToAttack:incoming},IsDead:dead})
+  const spent=Number(!incoming&&!dead&&counter>0)
+  assert.deepEqual([s.counter,damage],[counter+Number(incoming)-spent,(up?12:9)+6*spent])
+ }
+ s={triggers:0,eye:0,armorHits:0};draws=blocked=0
+ solo(41);assert.deepEqual([draws,s.armorHits],[0,0])
+ s.triggers=1;solo(41);solo(41);assert.deepEqual([draws,s.armorHits],[2,4])
+ blocked=0;for(let i=0;i<5;i++)protect();assert.deepEqual([blocked,s.armorHits],[12,0])
+ let stores=0;const store=()=>{stores++;return true}
+ blocked=0;solo(72,null,store);assert.deepEqual([stores,blocked],[0,0])
+ s.returned={};solo(72,null,store);assert.deepEqual([stores,blocked],[1,6])
+ for(let Type of [1,2,3]){
+  s={craneDraw:1,butterflyDraw:0,butterfly:0,followUp:0,tiger:0,counter:0};solo(75,null,store);solo(82)
+  s.tigerNext=s.tiger;nextTurn();blocked=draws=0;retrieve({Type})
+  const amount=up?9:6
+  assert.deepEqual([draws,s.craneDraw,blocked,s.followUp],[2,0,Type===1?amount:0,(up?12:8)+(Type===2?amount:0)])
+  nextTurn();assert.deepEqual([s.tigerNext,s.followUp],[0,0])
+ }
+}
+assert(src.includes('if(s.stored!=null||Owner.PlayerCombatState!.Hand.Cards.Count==0)return false'))
+assert(src.includes('if(!s.firstCounter){')&&src.includes('s.firstCounter=true;s.tigerNext=s.tiger;'))
+assert(src.includes('int bonus=s.followUp;s.followUp=0;'))
+console.log('PASS solo builds: eye surplus, armor, storage, butterfly, riposte and delayed damage')

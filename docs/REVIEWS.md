@@ -18,6 +18,21 @@
 
 ## 2. 审查记录明细
 
+### `REV-20261219-01` — Codex 当日工作整理入库与三模组登记校验（DSH 整理）
+
+- **审查日期**：2026-12-19
+- **审查执行方**：DeepSeek Harness（整理 + 自动化校验）
+- **审查范围**：远端 `origin/main` @ `32c1b90`（含 Qoder 的文档/更新器）与 Codex 活项目工作树的合并；`Projects/GeoMod`、`Projects/RaidenMod`、`Projects/HutaoMod`、`Tools/Release/publish.ps1`、`README.md`、`AGENTS.md`、`docs/*`。
+- **合并方式**：以远端树 `1e91f926…` 为基线，叠加 Codex 自 `dd34421` 起的 98 个变更路径（排除个人草稿 `新建 文本文档.txt`），并解决 `AGENTS.md`、`Projects/GeoMod/GeoMod.csproj`、`Projects/RaidenMod/README.md` 三处双方都改过的冲突；远端新增的 `GenshinUpdater`、`Tools/UpdaterServer`、`Tools/Release`、`docs/*` 与 `StoryArt.cs`/`build.ps1` 修复全部保留。
+- **验证命令与结果**：
+  - 本地重建远端树 SHA 与 GitHub `main` 的 tree SHA `1e91f9263d63a1d322d18fb57b7ed56b0e95c47c` 一致，确认合并基线无缺文件。
+  - PowerShell AST：`Tools/Release/publish.ps1`、`Projects/HutaoMod/build.ps1` 均 0 语法错误；`.csproj`/`.json` 版本三模组对齐（`0.10.18` / `0.8.7` / `0.9.0`），`content.json`、`rest_site_ui.json`、`package.json` 可解析。
+  - `Projects/HutaoMod/build.ps1` 端到端执行成功：`audit.cjs` 输出 `144 PCK files OK | 87 unique 25:19 cards | 80 reward cards`、`88th card token and 3 status icons OK`，Release 构建 0 警告 0 错误，生成 `dist/HutaoMod` 三件套。
+  - `Tests/check.cjs`（GeoMod，补齐被忽略的 `obj/` 与 `.pck` 生成输入后）通过全部卡牌/事件/黄金屋/图标/动作图集断言；`Projects/RaidenMod/check.cjs` 退出码 0；`Projects/HutaoMod/audit.cjs` 退出码 0。
+  - `publish.ps1 -Mods HutaoMod -SkipBuild -SkipChecks -StagingRoot <staging> -DryRun` 成功生成 manifest：`HutaoMod v0.9.0`、`required=True`、3 个文件、`preserve_if_exists=False`；SHA-256 与产物一致。
+  - 合并后的 `GeoMod.csproj` 以 `GeoTest=False` Release 编译 0 警告 0 错误（测试排除列表为 10 个文件，含 `TrialTest.cs`）；全树敏感信息模式扫描 0 命中，最终树不含个人草稿、`*.pck`、`bin/`、`obj/`、`dist/`。
+- **结论**：通过（源码合并、脚本登记与静态/构建校验）；未重跑耗时的无界面引擎全量回归与真人实机，沿用 Codex 当日日志并继续登记在 [DEF-006](DEFECTS.md#def-006) / [PROGRESS.md](PROGRESS.md) §4.2。本轮未发 Release、未更新自动更新清单。
+
 ### `REV-20261218-02` — 自动更新体系与发版约束高标准文档交叉审查（Qoder Cn CLI `DeepSeek-Flash`）
 
 - **审查日期**：2026-12-18

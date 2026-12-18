@@ -42,10 +42,10 @@ public abstract partial class HeartLogic {
     case "meteor":
      if(!Ready)return;
      Charge(-s.Cost);
-     await Strike((n+s.StarBonus)*Royal*(s.Flare?2:1)*(Has<Sun>()?2:1),true);
+     await Strike((n+s.StarBonus)*Royal*(s.Flare?2:1),true);
      s.StarBonus+=s.Climb;AdvanceBadge("climb",s.Climb);
      if(Me.CombatState!=null)foreach(var enemy in Battle.HittableEnemies.ToArray())await Freeze(enemy);
-     await Pulse(c,1,s.Cost-1);break;
+     await Pulse(c,Has<Moon>()?2:1,s.Cost-1);break;
     case "hit":await Strike(n);break;
     case "times":break;
     case "aoe":await Strike(n,true);break;

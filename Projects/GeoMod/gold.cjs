@@ -26,7 +26,8 @@ module.exports=loc=>{require('./minticons.cjs').labels(loc);
  function visit(id,title,intro,options){
   let k='GEO_MOD_EVENT_'+id,ev=loc.events;
   ev[k+'.title']=title;ev[k+'.pages.INITIAL.description']=intro;
-  options.push(['REST','借宿','恢复12点生命。','窗外的灯火亮了一夜。'],['GOLD','帮忙点货','获得75金币。','掌柜递来一袋摩拉。']);
+  if(id==='NORTH_BANK')options.push(['REST','领取利息','获得现有金币的25%，最多120金币。','柜员在存折上盖了章。'],['GOLD','借用静室','恢复18点生命。','隔着厚重的门，算盘声渐渐远了。']);
+  else options.push(['REST','试穿封甲','获得6点最大生命。','甲片随着呼吸开合。'],['GOLD','启封药箱','恢复26点生命。','药箱里还剩最后一支。']);
   for(let [route,name,desc,end] of options){
    let base=k+'.pages.INITIAL.options.'+route;
    ev[base+'.title']=name;ev[base+'.description']=desc;ev[k+'.pages.'+route+'.description']=end;
@@ -35,7 +36,7 @@ module.exports=loc=>{require('./minticons.cjs').labels(loc);
  visit('NORTH_BANK','北国银行 · 两份落款','「钟离先生，公子大人的信里还夹着三页作战记录。」掌柜压低了声音。「只能看一页。您看，我还想保住这份差事。」',[
  ['P1','避水珠','断流上限从5降至3。','水滴沿着纸边滑落，没留下一丝痕迹。'],
  ['P2','绝缘石','雷极每6张牌才累积1层。','紫电在石中一闪，归于沉寂。'],
- ['P3','定海印','吞天之鲸打断门槛从80降至60。','鲸影旁标出一道细小的裂纹。'],
+ ['P3','定海印','吞天之鲸打断门槛从120降至90。每多一名存活玩家，额外所需伤害从75降至55。','鲸影旁标出一道细小的裂纹。'],
  ['CERT','出示履约记录','已履约10次。自动抵消一次未打断的吞天之鲸。','「若连契约都不守，我可就没脸再见先生了。」']]);
  visit('MINT_VAULT','封存库 · 借物有期','「借据上的归还日期是明日。」钟离提笔签字。「如此，明日还得来一趟。」',[
  ['P1','千岩旧盾','达达利亚每次变身时获得16玉璋。','旧盾内侧，仍刻着千岩军的誓言。'],

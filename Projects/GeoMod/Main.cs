@@ -21,7 +21,9 @@ public static class Entry {
   new HarmonyLib.Harmony("GeoMod.StoryArt").CreateClassProcessor(typeof(StoryArt)).Patch();
   STS2RitsuLib.Interop.ModTypeDiscoveryHub.RegisterModAssembly("GeoMod",typeof(Entry).Assembly);
   new HarmonyLib.Harmony("GeoMod.Shop").CreateClassProcessor(typeof(Shop)).Patch();
+  new HarmonyLib.Harmony("GeoMod.FakeShop").CreateClassProcessor(typeof(FakeShop)).Patch();
   new HarmonyLib.Harmony("GeoMod.Camp").CreateClassProcessor(typeof(CampSeat)).Patch();
+  new HarmonyLib.Harmony("GeoMod.Trial").CreateClassProcessor(typeof(TrialCamp)).Patch();
   GoldRoad.Install(); GD.Print("[GeoMod] registered");
 #if GEO_TEST
   if(System.Environment.GetEnvironmentVariable("GEO_RENDER")!=null)

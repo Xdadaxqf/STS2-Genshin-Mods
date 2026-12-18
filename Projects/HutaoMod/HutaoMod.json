@@ -1,0 +1,5 @@
+{"id":"HutaoMod","name":"往生堂 · 胡桃","author":"HutaoMod","description":"以蝶舞穿花，携幽灵夜游。88 种卡牌、11 件遗物与 5 个事件。","version":"0.9.0","min_game_version":"0.115.0","has_dll":true,"has_pck":true,"affects_gameplay":true,"dependencies":[{"id":"STS2-RitsuLib"}]}
+
+
+
+

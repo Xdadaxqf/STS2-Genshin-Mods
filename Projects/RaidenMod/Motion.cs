@@ -31,7 +31,7 @@ internal sealed class EiMotion(Node2D body):IAnimationBackend{
   var old=current;Stop();
   if(old!="")Interrupted?.Invoke(old);
   current=id;Started?.Invoke(id);
-  if(body.GetNodeOrNull<Node2D>("Raiden") is {} model && model.HasMeta("wind"))model.GetMeta("wind").AsCallable().Call(id);
+  if(body.GetNodeOrNull<Node2D>("Magatsu") is {Visible:true} form)form.GetMeta("wind").AsCallable().Call(id);else if(body.GetNodeOrNull<Node2D>("Raiden") is {} model && model.HasMeta("wind"))model.GetMeta("wind").AsCallable().Call(id);
   tween=body.CreateTween();
   if(repeat)tween.SetLoops();
   tween.TweenMethod(Callable.From<float>(f=>{
@@ -43,7 +43,6 @@ internal sealed class EiMotion(Node2D body):IAnimationBackend{
     "Dead"=>new Color(1,1,1,1-.85f*f),"Revive"=>new Color(1,1,1,.15f+.85f*f),
     "Hurt"=>new Color(1,1-.65f*pulse,1-.5f*pulse),
     "Cast" or "PowerUp" or "Victory"=>new Color(1+.32f*pulse,1,1+.8f*pulse),_=>Colors.White};
-   body.GetNode<Node2D>("Ring").Rotation=.065f*Mathf.Sin(Mathf.Tau*f);
   }),0f,1f,Times[id]);
   if(!repeat)tween.TweenCallback(Callable.From(()=>{
    var queued=next;next=null;current="";Completed?.Invoke(id);
@@ -78,4 +77,5 @@ internal sealed class EiMotion(Node2D body):IAnimationBackend{
   tw.TweenCallback(Callable.From(fx.QueueFree));
  }
 }
+
 

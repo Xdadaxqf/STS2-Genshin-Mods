@@ -11,6 +11,7 @@
 3. 根据你要改的模组，先看对应入口文件：
    - **GeoMod**：`Projects/GeoMod/Main.cs` → `Heart.cs` → `Actions.cs` → `GoldRoad.cs`。
    - **RaidenMod**：`Projects/RaidenMod/Main.cs` → `Combat.cs` → `Status.cs` → `Events.cs`。
+   - **HutaoMod**：`Projects/HutaoMod/Main.cs` → `Cards.cs` → `Resolve.cs` → `Life.cs` → `Veil.cs`。
 4. 按下表定位具体改动点与校验命令。
 
 ---
@@ -37,6 +38,15 @@
 | **美术图集、事件图、手势或遗物矢量** | `Art/*.png`、`EventArt/*.png`、`Hands.png`、`draw.cjs`（先跑 `./paint.ps1`） | `./import.ps1` → `node check.cjs` | 86 全幅卡图、4 事件背景、4 透明手势全通过 |
 | **离线图鉴更新** | 上述任意内容变更后 | `./build.ps1` → `node guide.cjs` | `obj/` 下生成完整离线图鉴与分类 PNG |
 
+### 2.3 HutaoMod（胡桃）
+
+| 你要改什么 | 修改哪些源文件 | 必须执行的命令 | 验收依据 |
+|---|---|---|---|
+| **卡牌文案/费用/稀有度/顺序** | `content.json`（勿改 `Catalog.cs`，勿重排已发布 ID） | `./assets.ps1`（内部 `node make.cjs`）→ `node audit.cjs` → `dotnet build -c Release` | `audit.cjs` PCK 文件/本地化/纹理断言通过 |
+| **卡牌结算、血梅香、半血/蝶隐** | `Resolve.cs`、`Cards.cs`、`Life.cs`、`Veil.cs`、`Keepsakes.cs` | `./build.ps1`；隔离副本用 `HU_TEST` 构建并跑 `verification.txt` 对应检查 | `verification.txt` 各项 `[HT] PASS`；测试后重新 Release 构建 |
+| **美术、状态图标、事件/遗物** | `Art/**`、`badges.ps1`、`VeilArt.ps1`、`VeilIcons.ps1`、`events.txt`、`relics.txt` | `./assets.ps1` → `node audit.cjs` | 132 张纹理、87 张 25:19 卡图 + 蝶隐、3 状态图标 PASS |
+| **数值对照/报告** | `balance.cjs`、`compare.cjs`、`report.cjs`、`results.txt` | `node balance.cjs` / `node compare.cjs` | 生成 `baseline.json`/`balance.json` 与对照结果（近似模型，不代表实机结论） |
+
 ---
 
 ## 3. 常见踩坑与排查速查
@@ -53,3 +63,5 @@
    - `check.cjs` 会将 `data.json`/`expansion.json` 与 `调整一览.md`、`白卡调整.md`、`升级调整.md` 交叉比对；同时注意 9 张消耗牌的正文末尾不要重复写“消耗。”（由游戏自动渲染关键词）。
 6. **部署 GeoMod 时覆盖了玩家自定义音效/特效设置**：
    - 严禁直接整目录覆盖安装目录，务必保留已有 `effects.json` 与 `.geo-managed` 标记，只覆盖 `GeoMod.dll`、`GeoMod.json`、`GeoMod.pck`。
+7. **HutaoMod 构建找不到 `node` 或生成了 `HU_TEST` 测试 DLL**：
+   - `assets.ps1` 直接调用 PATH 中的 `node`，先把 Node 目录加入 PATH。`run.ps1`/`render.ps1` 只用于独立测试副本，测试后必须重新执行正式 `dotnet build -c Release`，否则正式游戏可能加载测试入口。`HutaoMod.pck`、`obj/**`、`Catalog.cs` 均为生成物，不要手改。

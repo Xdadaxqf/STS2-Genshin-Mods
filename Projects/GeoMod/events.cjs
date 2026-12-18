@@ -14,33 +14,89 @@ module.exports=loc=>{
    texts[stem+'.pages.'+key+'.description']=result;
    return type==='Leave'?'Leave("'+key+'")':type+'Choice<'+item+'>("'+key+'"'+(price?','+price:'')+')';
   });
-  const [gold,paid,rest,healed]=[
+  const guest=[
  [
-  "整理钟绳",
-  "守钟人付了工钱。你走远后，山里又响了一声。",
-  "听钟",
-  "余音散去，肩上的酸痛也松了几分。"
+  [
+   "GOLD",
+   "听清第四响",
+   "移除一张基础牌。",
+   "最后一声回音带走了旧习。"
+  ],
+  [
+   "REST",
+   "重系钟绳",
+   "恢复10点生命。",
+   "钟绳不再磨手了。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ],
  [
-  "帮忙添柴",
-  "匠人用钳子从炉边夹起钱袋，放进你手里。",
-  "烤火",
-  "炉火烘干了湿衣，你的手指渐渐暖和起来。"
+  [
+   "GOLD",
+   "熔铸旧甲",
+   "升级一张技能牌。",
+   "匠人把最后一枚铆钉敲平。"
+  ],
+  [
+   "REST",
+   "拆卖铜扣",
+   "获得54金币。",
+   "铜扣一颗也没剩下。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ],
  [
-  "帮忙看摊",
-  "挑担人回来时，把卖星光的零钱分给了你。",
-  "沐浴星光",
-  "一小片星光融进伤口，留下淡淡的暖意。"
+  [
+   "GOLD",
+   "买下北斗",
+   "支付35金币，升级一张牌。",
+   "星光留在了牌面上。"
+  ],
+  [
+   "REST",
+   "接住流星",
+   "获得3点最大生命。",
+   "一点星火没入掌心。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ],
  [
-  "清点货物",
-  "掌柜在簿上画了个勾，结清了工钱。",
-  "借宿",
-  "柜台后的客房里，你睡了个好觉。"
+  [
+   "GOLD",
+   "替人押镖",
+   "失去5点生命，获得96金币。",
+   "你顶着箭雨把镖送到了。"
+  ],
+  [
+   "REST",
+   "物归原主",
+   "获得24金币并恢复6点生命。",
+   "失主请你吃了一碗热面。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ]
-][events.findIndex(row=>row[0]===id)]
-  for(const [key,label,desc,end] of [['GOLD',gold,'获得35金币。',paid],['REST',rest,'回复8点生命。',healed]]){
+]
+  for(const [key,label,desc,end] of guest[events.findIndex(row=>row[0]===id)]){
    const base=stem+'.'+'pages.INITIAL.options.'+key
    texts[base+'.title']=label
    texts[base+'.description']=desc
@@ -48,6 +104,6 @@ module.exports=loc=>{
   }
   classes.push('[RegisterSharedEvent]\npublic sealed class '+id+':RoadEvent {\n protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> WardenOptions()=>['+options.join(',')+'];\n}');
  }
- for(const [key,reason] of Object.entries({EMPTY:'金币不足。',OWNED:'你已经拥有这件遗物。',FULL:'药水栏已满。'}))texts['GEO_MOD_LOCK_'+key+'.description']=reason;
+ for(const [key,reason] of Object.entries({GUEST:'没有符合条件的牌，或金币、生命不足。',EMPTY:'金币不足。',OWNED:'你已经拥有这件遗物。',FULL:'药水栏已满。'}))texts['GEO_MOD_LOCK_'+key+'.description']=reason;
  return classes.join('\n')+'\n';
 };

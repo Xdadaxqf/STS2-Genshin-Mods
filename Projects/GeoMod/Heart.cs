@@ -33,7 +33,7 @@ public abstract partial class HeartLogic(RelicRarity rarity=RelicRarity.Starter)
  public override Task BeforeCombatStart(){
   s=new(){GoldAtTurn=Owner.Gold};
   if(Has<Seal>())s.Cap++;
-  if(Has<Sun>())s.Cap++;
+  if(Has<Sun>()){s.Cap++;s.Growth+=1;}
   if(Has<Rock>())s.Base+=2;
   if(Has<Lock>())s.Bonus+=5;
   if(Has<Helm>())s.Armor+=4;
@@ -44,7 +44,7 @@ public abstract partial class HeartLogic(RelicRarity rarity=RelicRarity.Starter)
   Charge(Has<Amber>()?3:0);
   return Task.CompletedTask;
  }
- public override decimal ModifyHandDraw(Player p,decimal count)=>p==Owner?count+(Has<Moon>()?2:0)+(s.Crown?2:0)+(s.First&&Has<Lily>()?1:0):count;
+ public override decimal ModifyHandDraw(Player p,decimal count)=>p==Owner?count+(Has<Moon>()?1:0)+(s.Crown?2:0)+(s.First&&Has<Lily>()?1:0):count;
  public override decimal ModifyDamageMultiplicative(Creature? t,decimal n,ValueProp prop,Creature? from,CardModel? card,CardPlay? play)
  =>from==Me&&card?.Type==CardType.Attack&&s.Jade>0?(Has<Throne>()?1.4m:1.2m):1;
  public override decimal ModifyHpLostAfterOsty(Creature t,decimal n,ValueProp prop,Creature? from,CardModel? card,DamagePreviewTiming timing){
@@ -94,7 +94,7 @@ public abstract partial class HeartLogic(RelicRarity rarity=RelicRarity.Starter)
   s.Debt=0;
   if(e>0)await PlayerCmd.GainEnergy(e,p);
   if(e<0)await PlayerCmd.LoseEnergy(-e,p);
-  Charge((this is ImperialHeart?3:2)+s.Income+(Has<Moon>()?3:0));
+  Charge((this is ImperialHeart?3:2)+s.Income);
   s.PendingCore=true;await Offer();Refresh();
  }
  public override async Task AfterCardPlayed(PlayerChoiceContext c,CardPlay play){
@@ -108,6 +108,7 @@ public abstract partial class HeartLogic(RelicRarity rarity=RelicRarity.Starter)
   });
   s.Met+=count;
   if(s.Met>0||s.Traded)count+=s.Deals.RemoveAll(x=>x=="commerce");
+  if(count>0&&Has<Moon>()&&s.Done==0){Charge(5);Shield(12);}
   s.Done+=count;MintDeals+=count;
   if(count>0)Fx("kept");
   for(int i=0;i<count;i++){
@@ -131,14 +132,16 @@ public abstract partial class HeartLogic(RelicRarity rarity=RelicRarity.Starter)
   s.Jade=Math.Min(int.MaxValue,decimal.Floor(s.Jade*(100+s.Compound)/100));
   s.Flare=s.Pardon=s.Boost=false;Refresh();
  }
+ public override Task AfterActEntered()=>GrantMilestones(Owner.RunState.CurrentActIndex);
+ internal async Task GrantMilestones(int cleared){
+  if(cleared>=1&&!Has<Throne>())await RelicCmd.Obtain<Throne>(Owner);
+  if(cleared>=2&&!Has<Sun>())await RelicCmd.Obtain<Sun>(Owner);
+  if(cleared>=3&&!Has<Moon>())await RelicCmd.Obtain<Moon>(Owner);
+ }
  public override async Task AfterCombatVictory(CombatRoom room){
   Say("victory");
   if(Has<Invoice>())await PlayerCmd.GainGold(12,Owner);
-  if(room.RoomType==RoomType.Boss){
-   if(!Has<Throne>())await RelicCmd.Obtain<Throne>(Owner);
-   else if(!Has<Sun>())await RelicCmd.Obtain<Sun>(Owner);
-   else if(!Has<Moon>())await RelicCmd.Obtain<Moon>(Owner);
-  }
+  if(room.RoomType==RoomType.Boss)await GrantMilestones(Owner.RunState.CurrentActIndex+1);
   s=new();meter=null;
  }
  async Task Pulse(PlayerChoiceContext c,int rounds,int refundLimit=int.MaxValue,bool show=true,int overflow=0){

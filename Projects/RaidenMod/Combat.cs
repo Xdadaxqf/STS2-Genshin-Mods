@@ -13,13 +13,21 @@ public abstract class EiCard(int index,int cost,CardType type,CardRarity rarity,
  protected override HashSet<CardTag> CanonicalTags=>index switch{0=>[CardTag.Strike],1=>[CardTag.Defend],_=>base.CanonicalTags};
  public override IEnumerable<CardKeyword> CanonicalKeywords=>index switch{
   4=>[CardKeyword.Exhaust,CardKeyword.Ethereal],6 or 12 or 23 or 46=>[CardKeyword.Exhaust],_ when NewRules.Exhaust(index)=>[CardKeyword.Exhaust],_=>[]};
- protected override bool IsPlayable=>index switch{4=>EngineRelic.Find(Owner)?.Ready==true,53=>EngineRelic.Find(Owner)?.DisplayAmount>=2,63=>EngineRelic.Find(Owner)?.Eyes>=2,_=>true};
+  protected override bool IsPlayable=>index switch{4=>EngineRelic.Find(Owner)?.Ready==true,53=>EngineRelic.Find(Owner)?.DisplayAmount>=2,63=>EngineRelic.Find(Owner)?.Eyes>=2,_=>true};
+ static decimal TriggerMultiplier(CardModel card,Creature? _){
+  if(!card.IsMutable||EngineRelic.Find(card.Owner) is not {} m)return 0m;
+  return m.Triggers+m.SpareEyes;
+ }
+ static decimal ChargeMultiplier(CardModel card,Creature? _){
+  if(!card.IsMutable||card is not EiCard e||EngineRelic.Find(card.Owner) is not {} m)return 0m;
+  return m.Multiplier(e.Index);
+ }
  protected override IEnumerable<DynamicVar> CanonicalVars=>index==42?
-  [new CalculationBaseVar(16m),new ExtraDamageVar(7m),
-   new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card,_)=>card.IsMutable?EngineRelic.Find(card.Owner)?.Triggers??0:0)]
+  [new CalculationBaseVar(16m),new ExtraDamageVar(5m),
+   new CalculatedDamageVar(ValueProp.Move).WithMultiplier(TriggerMultiplier)]
   :index is 4 or 47?
   [new CalculationBaseVar(index==4?0m:11m),new ExtraDamageVar(index==4?1m:5m),
-   new CalculatedDamageVar(ValueProp.Move).WithMultiplier((card,_)=>card.IsMutable?EngineRelic.Find(card.Owner)?.Multiplier(index)??0:0)]
+   new CalculatedDamageVar(ValueProp.Move).WithMultiplier(ChargeMultiplier)]
   :base.CanonicalVars;
  protected override void AddExtraArgsToDescription(MegaCrit.Sts2.Core.Localization.LocString description){
   base.AddExtraArgsToDescription(description);
@@ -54,11 +62,13 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
  internal static EngineRelic? Find(Player? player)=>player?.Relics.OfType<EngineRelic>().FirstOrDefault();
  bool Refined=>this is EternalMusou;
  sealed class State{
+  public int armorHits,craneDraw,tigerNext,followUp;
   public int dreams,wrathCharge,glowEyes,nextEnergy,storedDamage,slashes,nextCharge,revolve,attacks,raven,stars,iris,seasons,seasonEyes,butterfly,butterflyDraw,starEnergy,tiger,cascade,bastion;
   public bool revolved;
   public int charge,eye,counter,wheel,dream,omen,screen,wide,shadow,shadowCharge,seed,still,wrath,energy,triggers,before,afterglow,eternity;
   public bool used,meal,saved,bookmark,firstCounter,duel,paid,pending,busy;
   public CardModel? stored,returned;
+  public int StoredCount=>stored==null?0:1;
  }
  State s=new();
  Creature Me=>Owner.Creature;
@@ -68,8 +78,9 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
  public override bool ShowCounter=>true;
  public override int DisplayAmount=>s.charge;
  internal int FullHit=>(Has<TideGuard>()?108:72)+s.storedDamage;
+ internal CardModel? StoredCard=>s.stored;
  internal int Bank=>s.storedDamage;
- internal bool CanChain=>!s.used&&s.triggers>0&&s.charge is >=3 and <9&&Ready;
+ internal bool CanChain=>!s.used&&(s.triggers>0||s.charge>=6)&&s.charge>=3&&s.charge<9&&Ready;
  internal int Multiplier(int index)=>index==47?Math.Min(6,s.counter):s.charge==9?FullHit:5*s.charge;
  internal static int Total(EiCard card,EngineRelic? engine){
   var state=engine?.s;
@@ -83,13 +94,14 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
    80=>N(11,15)+(state?.counter>0?14:0),_=>0
   };
  }
+ internal int SpareEyes=>Math.Clamp(s.eye-1,0,2);
  internal int Triggers=>s.triggers;
  internal int Eyes=>s.eye;
  internal int Counters=>s.counter;
  void Refresh(){
   UpdateVisible();Owner.PlayerCombatState?.RecalculateCardValues();InvokeDisplayAmountChanged();
   var root=MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(Me)?.Visuals;
-  if(root!=null)Narukami.ShowRing(root,s.charge,s.eye,s.counter,s.stored?.Title??"");
+  if(root!=null){Narukami.ShowRing(root,s.charge);MagatsuRig.Switch(root,s.wrath>0);}
  }
  void Charge(int n){
   int total=s.charge+n;
@@ -98,7 +110,7 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
   Refresh();
  }
  public override Task BeforeCombatStart(){s=new(){charge=Refined?4:2,eye=(Refined?4:2)+(Has<Grass>()?2:0)};Refresh();return Task.CompletedTask;}
- public override Task AfterCombatEnd(CombatRoom room){s=new();InvokeDisplayAmountChanged();return Task.CompletedTask;}
+ public override Task AfterCombatEnd(CombatRoom room){MagatsuRig.Switch(MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(Me)?.Visuals,false);s=new();InvokeDisplayAmountChanged();return Task.CompletedTask;}
  public override async Task AfterCombatVictory(CombatRoom room){
   if(room.RoomType!=RoomType.Boss)return;
   if(!Has<StormCrown>())await RelicCmd.Obtain<StormCrown>(Owner);
@@ -129,7 +141,13 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
     s.pending=false;s.returned=card;s.stored=null;
     card.EnergyCost.AddThisTurn(-1);
     await CardPileCmd.Add(card,PileType.Hand);
-    if(s.butterfly>0){s.counter+=s.butterfly;await CardPileCmd.Draw(c,s.butterflyDraw,Owner);}
+    int extraDraw=s.craneDraw+s.butterflyDraw;
+    s.craneDraw=0;
+    if(s.butterfly>0){
+     if(card.Type==CardType.Skill)await CreatureCmd.GainBlock(Me,s.butterfly,ValueProp.Unpowered,null);
+     if(card.Type==CardType.Attack)s.followUp+=s.butterfly;
+    }
+    if(extraDraw>0)await CardPileCmd.Draw(c,extraDraw,Owner);
     if(s.shadow>0){Charge(s.shadowCharge);await CreatureCmd.GainBlock(Me,s.shadow,ValueProp.Unpowered,null);}
     if(s.seed>0&&Space&&card.Type is CardType.Attack or CardType.Skill){
      s.seed--;await Copy(card,true);
@@ -147,6 +165,7 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
  public override async Task AfterPlayerTurnStart(PlayerChoiceContext c,Player p){
   if(p!=Owner)return;
   s.used=s.paid=s.duel=s.firstCounter=false;
+  s.followUp=s.tigerNext;s.tigerNext=s.armorHits=0;
   s.revolved=false;s.slashes=s.attacks=s.cascade=s.screen=s.triggers=0;s.returned=null;Owner.PlayerCombatState?.RecalculateCardValues();
   
   if(s.counter>0&&s.bastion>0){int stacks=Math.Min(s.counter,s.bastion);Charge(stacks);await CreatureCmd.GainBlock(Me,3*stacks,ValueProp.Unpowered,null);}
@@ -167,8 +186,17 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
     if(foe!=null&&!foe.IsDead){EiMotion.Strike(foe,false,true);await CreatureCmd.Damage(c,foe,6+s.iris,ValueProp.Unpowered,Me);}
    if(s.triggers==1&&s.raven>0)await CreatureCmd.GainBlock(Me,s.raven,ValueProp.Unpowered,null);
    if(s.triggers%3==0&&s.stars>0){Charge(s.stars);await PlayerCmd.GainEnergy(s.starEnergy,Owner);await CardPileCmd.Draw(c,s.starEnergy,Owner);}
+   if(s.armorHits>0){s.armorHits--;await CreatureCmd.GainBlock(Me,3,ValueProp.Unpowered,null);}
    if(s.screen>0)await CreatureCmd.GainBlock(Me,s.screen,ValueProp.Unpowered,null);
    if(play.Card is Swift||s.triggers==3&&Has<Feather>())await CardPileCmd.Draw(c,(play.Card is Swift?1:0)+(s.triggers==3&&Has<Feather>()?1:0),Owner);
+  }
+  if(play.Card.Type==CardType.Attack&&s.followUp>0){
+   int bonus=s.followUp;s.followUp=0;
+   var foes=Battle.HittableEnemies.ToArray();
+   if(foes.Length>0){
+    var target=play.Target!=null&&foes.Contains(play.Target)?play.Target:Owner.RunState.Rng.CombatTargets.NextItem(foes);
+    if(target!=null&&!target.IsDead)await CreatureCmd.Damage(c,target,bonus,ValueProp.Unpowered,Me);
+   }
   }
   await Offer(c);Refresh();await Sync(c);
  }
@@ -182,11 +210,12 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
   int n=0;
   if(s.duel&&result.BlockedDamage>=8){s.duel=false;n=30;}
   if(s.counter>0){
-   s.counter--;n+=6+s.wrath+10*(s.cascade/4);s.eye+=s.tiger;
+   if(s.wrath>0)MagatsuRig.CueFor(Me,"Attack");
+   s.counter--;n+=6+s.wrath+10*(s.cascade/4);
    if(s.cascade>0)await CreatureCmd.GainBlock(Me,s.cascade,ValueProp.Unpowered,null);
    Charge(s.wrathCharge);
    if(!s.firstCounter){
-    s.firstCounter=true;
+    s.firstCounter=true;s.tigerNext=s.tiger;
     if(Has<Hilt>())n+=6;
     if(s.eternity>0){s.eye+=s.eternity;s.energy+=s.nextEnergy;Refresh();}
     if(s.still>0)await CreatureCmd.GainBlock(Me,s.still,ValueProp.Unpowered,null);
@@ -195,6 +224,7 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
   Refresh();await Sync(c);if(n>0)await CreatureCmd.Damage(c,from,n,ValueProp.Unpowered,Me);
  }
  internal async Task Run(PlayerChoiceContext c,CardPlay play,EiCard card){
+  if(s.wrath>0)MagatsuRig.CueFor(Me,card.Type==CardType.Attack?"Attack":"Cast");
   var t=play.Target;bool u=card.IsUpgraded;
   int N(int a,int b)=>u?b:a;
   async Task Block(int n)=>await CreatureCmd.GainBlock(Me,n,ValueProp.Move,play);
@@ -245,7 +275,7 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
    case 12:Charge(9-s.charge);await CreatureCmd.Damage(c,Me,N(3,1),ValueProp.Unblockable|ValueProp.Unpowered,Me);if(!Me.IsDead)await Draw(2);break;
    case 13:await Hit(N(5,7));break;
    case 14:await Hit(N(10,14));break;
-   case 15:s.eye+=N(4,5);await Draw(1);break;
+   case 15:int flowDraw=s.eye>=4?2:1;s.eye+=N(3,4);await Draw(flowDraw);break;
    case 16:await Hit(N(9,12),true);s.eye+=N(1,2);break;
    case 17:s.eye+=2;s.omen+=N(2,3);break;
    case 18:await Block(N(5,8));s.eye+=N(2,3);s.screen+=3;break;
@@ -260,7 +290,7 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
    case 27:await Hit(N(21,28));if(s.returned==card)await Hit(N(21,28));break;
    case 28:s.seed+=N(3,4);await StoreOne();break;
    case 29:await Block(N(8,11));s.counter++;break;
-   case 30:bool attack=t?.Monster?.IntendsToAttack==true;await Hit(N(9,12));if(attack)s.counter++;break;
+   case 30:bool attack=t?.Monster?.IntendsToAttack==true;await Hit(N(9,12));if(attack)s.counter++;else if(s.counter>0&&t?.IsDead==false){s.counter--;await Hit(6);}break;
    case 31:await Block(N(6,9));if(!Battle.HittableEnemies.Any(x=>x.Monster?.IntendsToAttack==true))s.energy++;break;
    case 32:await Block(N(15,19));s.counter+=3;break;
    case 33:await Block(N(16,21));s.duel=true;break;
@@ -271,9 +301,9 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
    case 38:await Block(N(7,10));Charge(N(3,4));if(s.charge==9)await Draw(2);break;
    case 39:Charge(3);s.glowEyes++;s.afterglow+=N(6,9);break;
    case 40:s.eye+=N(1,2);await Hit(N(5,7));await Hit(N(5,7));break;
-   case 41:await Block(N(6,9));s.eye+=3;if(s.triggers>0){s.counter+=2;await Draw(1);}break;
-   case 42:await Hit((int)card.DynamicVars.CalculatedDamage.Calculate(null),true);break;
-   case 43:s.eye+=N(2,3);if(await StoreOne())Charge(2);break;
+   case 41:await Block(N(6,9));s.eye+=3;if(s.triggers>0){s.armorHits+=2;await Draw(1);}break;
+   case 42:int burst=(int)card.DynamicVars.CalculatedDamage.Calculate(null);s.eye-=SpareEyes;await Hit(burst,true);break;
+   case 43:if(await StoreOne()){s.craneDraw=1;await Block(N(6,9));}break;
    case 44:await Block(N(7,10));await Draw(s.returned!=null?3:1);break;
    case 45:await Hit(N(25,33));if(s.returned!=null){await Hit(N(25,33));Charge(3);}break;
    case 46:await Block(N(4,6));s.counter++;break;
@@ -307,10 +337,10 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
    case 69:await Hit(N(8,11));if(s.stored!=null&&t?.IsDead==false)await PowerCmd.Apply<VulnerablePower>(c,t,1,Me,card);break;
    case 70:await Block(N(7,10));if(await StoreOne())s.counter++;break;
    case 71:await Draw(N(2,3));if(await StoreOne())s.energy+=2;break;
-   case 72:await Hit(N(12,16));if(s.returned!=null){await Block(6);s.eye+=N(2,3);}break;
+   case 72:await Hit(N(12,16));if(s.returned!=null){await Block(6);if(Battle.HittableEnemies.Count>0)await StoreOne();}break;
    case 73:await Hit(N(18,24),true);if(s.returned==card)foreach(var foe in Battle.HittableEnemies.ToArray()){await PowerCmd.Apply<WeakPower>(c,foe,2,Me,card);await PowerCmd.Apply<VulnerablePower>(c,foe,1,Me,card);}break;
    case 74:await Draw(2);s.seasons+=N(3,4);s.seasonEyes+=2;break;
-   case 75:await Draw(1);s.butterfly+=N(2,3);s.butterflyDraw++;await StoreOne();break;
+   case 75:await Draw(1);s.butterfly+=N(6,9);s.butterflyDraw++;await StoreOne();break;
    // Counters
    case 76:await Block(N(7,10));s.counter+=Battle.HittableEnemies.Count(x=>x.Monster?.IntendsToAttack==true)>=2?3:1;break;
    case 77:await Block(N(9,12)+(s.counter>0?4:0));break;
@@ -318,11 +348,15 @@ public abstract partial class EngineRelic(RelicRarity rarity=RelicRarity.Starter
    case 79:await Block(N(14,18));s.counter+=Math.Min(4,Battle.HittableEnemies.Count);break;
    case 80:await Hit(N(11,15));if(s.counter>0){s.counter--;await Hit(14);}break;
    case 81:await Block(N(8,11));s.counter+=s.used?4:2;break;
-   case 82:s.counter+=2;s.tiger+=N(2,3);break;
+   case 82:s.counter+=2;s.tiger+=N(8,12);break;
    case 83:await Block(N(22,28));s.counter+=4;s.cascade+=4;break;
+   case 86:await Block(N(9,12));s.eye+=N(5,7);await Draw(2);break;
+   case 87:await Block(N(14,18));s.counter+=3;if(s.used)Charge(N(2,3));break;
    case 85:await Hit(N(12,16));await Hit(N(12,16));Charge(N(3,4));await Draw(1);break;
    case 84:s.counter+=N(4,6);s.bastion+=N(4,6);break;
   }
   Refresh();await Sync(c);
  }
 }
+
+

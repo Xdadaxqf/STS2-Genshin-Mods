@@ -3,6 +3,7 @@ namespace GeoMod;
 internal static class Smoke {
  internal static async void Check(){
   try{
+   if(System.Environment.GetEnvironmentVariable("GEO_TRIAL_TEST")=="1"){await TrialTest.Run();((SceneTree)Godot.Engine.GetMainLoop()).Quit();return;}
    if(System.Environment.GetEnvironmentVariable("MINT")=="1"){await GoldTest.Run();((SceneTree)Godot.Engine.GetMainLoop()).Quit();return;}var w=ModelDb.Character<Warden>();
    var iron=ModelDb.Character<MegaCrit.Sts2.Core.Models.Characters.Ironclad>();
    GD.Print($"[GeoTest] hands {iron.ArmPointingTexture.GetSize()} custom {w.ArmPointingTexture.GetSize()}");
@@ -53,6 +54,15 @@ internal static class Smoke {
     GD.Print($"[GeoTest] {shape.Title} {sprite.Texture.GetSize()}");
    }
    rig.Free();
+   if(System.Environment.GetEnvironmentVariable("CHECK_ANCIENTS")=="1"){
+    var ancient=MegaCrit.Sts2.Core.Models.Relics.ArchaicTooth.TranscendenceCards;
+    foreach(var name in new[]{"PeakRain","StarCall","DivineNaginata","StormGaze","StormParry"}){
+     var model=ancient.Single(x=>x.GetType().Name==name);
+     if(model.Rarity!=CardRarity.Ancient||model.Portrait==null)throw new Exception(name);
+     GD.Print("[AncientCheck] "+model.Title);
+    }
+    await Synergy.Run();return;
+   }
    var cards=w.CardPool.AllCards.ToArray();
    var relics=w.RelicPool.AllRelics.ToArray();
    var potions=w.PotionPool.AllPotions.ToArray();

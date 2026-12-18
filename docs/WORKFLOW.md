@@ -1,6 +1,6 @@
 # 开发与集成流程指南
 
-> 本文档规范 `GeoMod` 与 `RaidenMod` 的环境配置、生成/校验、测试构建、无界面回归、正式打包部署及 Git 集成流程。
+> 本文档规范 `GeoMod`、`RaidenMod`、`HutaoMod` 的环境配置、生成/校验、测试构建、无界面回归、正式打包部署及 Git 集成流程。
 
 ---
 
@@ -11,7 +11,7 @@
 | 组件 | 要求 | 用途 |
 |---|---|---|
 | OS | Windows 10/11 | 游戏本体、GodotSharp 与 `System.Drawing` 位图脚本依赖 |
-| .NET SDK | **.NET 9 SDK** | 编译 `GeoMod.csproj`、`RaidenMod.csproj` 与 `GenshinUpdater.csproj`（`<TargetFramework>net9.0</TargetFramework>`） |
+| .NET SDK | **.NET 9 SDK** | 编译 `GeoMod.csproj`、`RaidenMod.csproj`、`HutaoMod.csproj` 与 `GenshinUpdater.csproj`（`<TargetFramework>net9.0</TargetFramework>`） |
 | Node.js | 内容生成脚本最低 18+；`Tools/UpdaterServer` 要求 **Node >= 22**（`lighthouse` 实测 Node 24） | 运行 `generate.cjs`、`pack.cjs`、`check.cjs`、`report.cjs`、`guide.cjs` 及中转同步服务 |
 | PowerShell | 推荐 PowerShell 7（`pwsh`）；5.1 可分步执行 | 运行 `build.ps1`、`atlas.ps1`、`import.ps1`、`publish.ps1` |
 | GitHub CLI（可选） | `gh`（仅 `publish.ps1` 非 `-DryRun` 一键上传时必需） | `gh release create` 自动创建 Release 并上传资产 |
@@ -22,7 +22,8 @@
 
 - 已就绪：`git 2.52.0.windows.1`、`node v24.21.0`、`.NET SDK 9.0.321`、Windows PowerShell 5.1、本地 Steam 游戏目录（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuDir`（`E:\Steam\steamapps\workshop\content\2868840\3747602295`）。
 - **当前缺失**：`pwsh`、`ffmpeg`、`gh` CLI（以及 GeoMod 未入库的原始语音源）。
-- **结论**：本机已具备全部三个 Mod（`GeoMod`、`RaidenMod`、`GenshinUpdater`）通过显式 `-p:GameDir=... -p:RitsuDir=...` 参数的 `.NET 9` 编译、Node 静态校验、中转服务端 20 项单测与本地 Steam 实机测试能力；仅 GeoMod 全量重切语音仍需 `ffmpeg` + 语音源，`publish.ps1` 非 `-DryRun` 一键上传需补装 `gh` CLI（无 `gh` 时使用 `-DryRun` 生成产物再通过 GitHub API 或网页上传）。
+- **结论**：本机已具备全部四个 Mod（`GeoMod`、`RaidenMod`、`HutaoMod`、`GenshinUpdater`）通过显式 `-p:GameDir=... -p:RitsuDir=...` 参数的 `.NET 9` 编译、Node 静态校验、中转服务端 20 项单测与本地 Steam 实机测试能力；仅 GeoMod 全量重切语音仍需 `ffmpeg` + 语音源，`publish.ps1` 非 `-DryRun` 一键上传需补装 `gh` CLI（无 `gh` 时使用 `-DryRun` 生成产物再通过 GitHub API 或网页上传）。
+- **活机（2026-12-18/19 Codex 整理）**：游戏与 RitsuLib 位于 `F:\SteamLibrary\...`，.NET 9 位于 `F:\GPT\STS2-Modding\Tools\dotnet`，Node 使用 DSH 运行时路径；`git` 不在全局 PATH。Codex 已验证三模组 Release 构建、`Tests/check.cjs`、`RaidenMod/check.cjs`、`HutaoMod/audit.cjs` 与隔离引擎日志（详见 `docs/PROGRESS.md`）。
 
 ---
 
@@ -85,7 +86,7 @@ Pop-Location
 
 ---
 
-## 3. RaidenMod 开发集成流程
+## 3. RaidenMod 与 HutaoMod 开发集成流程
 
 ### 3.1 标准构建与校验
 
@@ -116,6 +117,26 @@ Pop-Location
 
 ---
 
+### 3.2 HutaoMod 开发集成流程
+
+```powershell
+Push-Location Projects\HutaoMod
+# 需要 PATH 中有 node；assets.ps1 会导出 obj/tex/*.raw 并运行 make.cjs 生成 HutaoMod.pck
+./assets.ps1
+if ($LASTEXITCODE) { throw 'PCK build failed' }
+node audit.cjs
+if ($LASTEXITCODE) { throw 'PCK audit failed' }
+dotnet build -c Release "-p:GameDir=$GameDir" "-p:RitsuDir=$RitsuDir" -v:q
+if ($LASTEXITCODE) { throw 'build failed' }
+Pop-Location
+```
+
+- 也可直接运行 `Projects\HutaoMod\build.ps1`：依次执行 `assets.ps1`、`node audit.cjs`、Release 编译，并将 `HutaoMod.dll`、`HutaoMod.json`、`HutaoMod.pck` 复制到 `dist\HutaoMod`（`publish.ps1` 的候选目录优先读取此处）。
+- 人工维护源：`content.json`（卡名/基础与升级文案/费用/稀有度/顺序）、`Resolve.cs`、`Cards.cs`、`Life.cs`、`Veil.cs`、`Rig.cs`、`Motion.cs`、`PlumFx.cs`、`events.txt`、`relics.txt`、`Art/**`、`*.cjs`、`*.ps1`；生成物 `Catalog.cs`、`HutaoMod.pck`、`obj/**` 不要手改。不要改变已发布 ID 或重排源表。
+- 仅隔离测试构建定义 `HU_TEST`；`run.ps1`/`render.ps1` 只用于独立测试副本，测试后必须重新正式构建 Release。`verification.txt`、`results.txt`、`Hutao-review.html` 为验证与平衡对照记录。
+
+---
+
 ## 4. 自动更新 Mod（`GenshinUpdater`）与全仓统一发版流程
 
 完整架构见 [UPDATER_DESIGN.md](UPDATER_DESIGN.md)。
@@ -133,16 +154,19 @@ node --test test/cos.test.js test/schema2.test.js test/sync.test.js test/server.
 Pop-Location
 ```
 
+HutaoMod 的构建与内容校验：`Projects\HutaoMod\build.ps1` 与 `node audit.cjs`（见 §3.2）。
+
 ### 4.2 标准发版步骤（`schema_version: 2` 文件级增量 + 腾讯云 COS）
 
 1. **版本号对齐**：
    - `GeoMod`：`Projects/GeoMod/GeoMod.csproj` == `Projects/GeoMod/GeoMod.json`
    - `RaidenMod`：`Projects/RaidenMod/RaidenMod.csproj` == `Projects/RaidenMod/RaidenMod.json` == `Projects/RaidenMod/README.md`
+   - `HutaoMod`：`Projects/HutaoMod/HutaoMod.csproj` == `Projects/HutaoMod/HutaoMod.json` == `Projects/HutaoMod/README.md`
    - `GenshinUpdater`：`Projects/GenshinUpdater/GenshinUpdater.csproj` == `Projects/GenshinUpdater/GenshinUpdater.json` == `Projects/GenshinUpdater/Main.cs`（`Version` 常量）
    - 同步更新 `README.md`、`AGENTS.md`、`docs/ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/HANDOFF.md`。
 2. **正式构建与生成发布产物**：
    - 确保 `GeoMod` 以 `GeoTest=False` 编译（严禁带入测试入口）；
-   - 注意：`publish.ps1` 默认 `-GameDir`/`-RitsuDir` 指向 `E:\Steam\...`（活机需显式传入 `F:\SteamLibrary\...`），且 `Invoke-RaidenBuild` 调用的 `Projects/RaidenMod/build.ps1` 暂不透传自定义路径；在非 `F:\` 机器推荐先按 §2/§3/§4.1 显式编译，再通过 `-SkipBuild -StagingRoot <暂存目录>` 打包。
+   - 注意：`publish.ps1` 默认 `-GameDir`/`-RitsuDir` 指向 `E:\Steam\...`（活机需显式传入 `F:\SteamLibrary\...`），且 `Invoke-RaidenBuild`、`Invoke-HutaoBuild` 调用的项目 `build.ps1` 暂不透传自定义路径；在非 `F:\` 机器推荐先按 §2/§3/§3.2/§4.1 显式编译，再通过 `-SkipBuild -StagingRoot <暂存目录>` 打包。
    - 运行发版脚本生成 `schema_version: 2` 文件级产物与 `manifest.json`（先用 `-DryRun` 本地核对）：
      ```powershell
      # 按当前机器路径显式传参（或在预编译后使用 -SkipBuild -StagingRoot <目录>）
@@ -161,16 +185,16 @@ Pop-Location
 
 ### 4.3 【强制要求】后续新增 Mod 包的发版登记规范
 
-`GenshinUpdater` 客户端与 `Tools/UpdaterServer` 服务端均为 `manifest.json` 驱动，**新增 Mod 无需修改客户端或服务端代码**；但任何新增 Mod 包在合入仓库前，**必须完成以下 3 项登记**：
+`GenshinUpdater` 客户端与 `Tools/UpdaterServer` 服务端均为 `manifest.json` 驱动，**新增 Mod 无需修改客户端或服务端代码**；但任何新增 Mod 包在合入仓库前，**必须完成以下 3 项登记**（当前 `GeoMod`、`RaidenMod`、`HutaoMod`、`GenshinUpdater` 已登记）：
 
 1. **修改 [Tools/Release/publish.ps1](../Tools/Release/publish.ps1) 的全部硬编码登记点**：
-   - `$supportedMods` 白名单（L387）与默认 `$Mods` 列表（L388-392）；
-   - `Get-ModProjectDir`（L90-98，登记源码目录如 `Projects/<NewModId>`）与 `Get-ModFileNames`（L100-108，登记运行文件清单）；
-   - `Get-PreserveFiles`（L110-118，供 schema v1）与 **`Test-PreserveIfExists`（L120-123，供 schema v2 生成 `preserve_if_exists`，不可遗漏）**；
-   - `Resolve-ArtifactFiles` 的候选产物目录 switch（L274-296）；
-   - 构建 switch（L489-493），以及按需扩展 `Invoke-ContentChecks`（L228-253）与 `Read-ModMetadata`（L154-167）；
-   - `required` 字段目前在 L549 / L566 硬编码为 `$true`（联机强一致必需）；若新 Mod 需作为可选 Mod（`required: false`），必须同步把这两处改为按 Mod 查表。
-2. **运行 DryRun 校验**：执行 `./Tools/Release/publish.ps1 -Tag dryrun-check -SkipBuild -SkipChecks -StagingRoot <暂存目录> -DryRun`，确认生成的 `manifest.json` 包含新 Mod 的全部文件、`sha256` 与正确的 `preserve_if_exists` 标记。
+   - `$supportedMods` 白名单与默认 `$Mods` 列表；
+   - `Get-ModProjectDir`（登记源码目录如 `Projects/<NewModId>`）与 `Get-ModFileNames`（登记运行文件清单）；
+   - `Get-PreserveFiles`（供 schema v1）与 **`Test-PreserveIfExists`（供 schema v2 生成 `preserve_if_exists`，不可遗漏）**；
+   - `Resolve-ArtifactFiles` 的候选产物目录 switch；
+   - 构建 switch（如 `Invoke-HutaoBuild`），以及按需扩展 `Invoke-ContentChecks` 与 `Read-ModMetadata`；
+   - `required` 字段目前硬编码为 `$true`（联机强一致必需）；若新 Mod 需作为可选 Mod（`required: false`），必须同步把 schema v1/v2 两处改为按 Mod 查表。
+2. **运行 DryRun 校验**：执行 `./Tools/Release/publish.ps1 -Tag dryrun-check -SkipBuild -SkipChecks -StagingRoot <暂存目录> -DryRun`，确认生成的 `manifest.json` 包含新 Mod 的全部文件、`sha256` 与正确的 `preserve_if_exists` 标记。HutaoMod 已按此登记，发版前须确认其 `required` 取值。
 3. **同步文档**：更新 `README.md`、`docs/ARCHITECTURE.md`、`docs/WORKFLOW.md`、`docs/HANDOFF.md` 与 `AGENTS.md`。
 
 ---

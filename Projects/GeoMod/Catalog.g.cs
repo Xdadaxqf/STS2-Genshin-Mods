@@ -67,6 +67,7 @@ public sealed class Jade14():GeoCard(2,2,CardType.Attack,CardRarity.Rare,TargetT
 public sealed class Jade15():GeoCard(2,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Jade","bonus4/7");
 [RegisterCard(typeof(Strata))]
 public sealed class Jade16():GeoCard(3,3,CardType.Skill,CardRarity.Rare,TargetType.Self,"Jade","jade45/60 double1 exhaust");
+[RegisterArchaicToothTranscendence(typeof(StarCall))]
 [RegisterCard(typeof(Strata))]
 public sealed class Star01():GeoCard(1,1,CardType.Skill,CardRarity.Common,TargetType.Self,"Star","charge5/7 draw2");
 [RegisterCard(typeof(Strata))]
@@ -95,6 +96,7 @@ public sealed class Star12():GeoCard(3,3,CardType.Power,CardRarity.Rare,TargetTy
 public sealed class Star13():GeoCard(1,1,CardType.Power,CardRarity.Uncommon,TargetType.Self,"Star","income4/6");
 [RegisterCard(typeof(Strata))]
 public sealed class Star14():GeoCard(2,2,CardType.Attack,CardRarity.Rare,TargetType.AllEnemies,"Star","aoe25/35 charge15");
+[RegisterArchaicToothTranscendence(typeof(PeakRain))]
 [RegisterCard(typeof(Strata))]
 public sealed class Spear01():GeoCard(1,1,CardType.Attack,CardRarity.Common,TargetType.AnyEnemy,"Spear","hit4/5 times3");
 [RegisterCard(typeof(Strata))]
@@ -166,7 +168,7 @@ public sealed class Link08():GeoCard(2,2,CardType.Attack,CardRarity.Uncommon,Tar
 [RegisterCard(typeof(Strata))]
 public sealed class Link09():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Link","block12/16 stance2 charge2");
 [RegisterCard(typeof(Strata))]
-public sealed class Link10():GeoCard(3,2,CardType.Power,CardRarity.Ancient,TargetType.Self,"Link","crown1");
+public sealed class Link10():GeoCard(6,5,CardType.Power,CardRarity.Rare,TargetType.Self,"Link","crown1");
 [RegisterCard(typeof(Strata))]
 public sealed class Link11():GeoCard(3,3,CardType.Skill,CardRarity.Rare,TargetType.Self,"Link","jade30/45 charge10 pillar3 exhaust");
 [RegisterCard(typeof(Strata))]
@@ -185,6 +187,10 @@ public sealed class Rise():GeoCard(1,1,CardType.Attack,CardRarity.Token,TargetTy
 public sealed class Ward():GeoCard(1,1,CardType.Skill,CardRarity.Token,TargetType.Self,"Special","jade12/18 pulse1 exhaust ethereal");
 [RegisterCard(typeof(Strata))]
 public sealed class Meteor():GeoCard(0,0,CardType.Attack,CardRarity.Token,TargetType.AllEnemies,"Special","meteor50/75 exhaust retain");
+[RegisterCard(typeof(Strata))]
+public sealed class PeakRain():GeoCard(1,1,CardType.Attack,CardRarity.Ancient,TargetType.AnyEnemy,"Spear","hit6/8 times3 stance2/3");
+[RegisterCard(typeof(Strata))]
+public sealed class StarCall():GeoCard(1,1,CardType.Skill,CardRarity.Ancient,TargetType.Self,"Star","pillar1/2 charge8/10 draw2");
 [RegisterRelic(typeof(Seals))]
 [RegisterTouchOfOrobasRefinement(typeof(ImperialHeart))] public sealed class Heart:HeartLogic { }
 [RegisterRelic(typeof(Seals))]
@@ -321,6 +327,8 @@ internal static partial class Terms {
   ["Rise"]=["Pillar"],
   ["Ward"]=["Jade","Pillar","Pulse"],
   ["Meteor"]=["Energy","Stun","Pulse"],
+  ["PeakRain"]=["Spear","Stance"],
+  ["StarCall"]=["Pillar","Energy"],
   ["Heart"]=["Jade","Pillar","Energy","Core"],
   ["Amber"]=["Energy"],
   ["Clay"]=["Jade"],
@@ -334,8 +342,8 @@ internal static partial class Terms {
   ["Engine"]=["Pulse","Pillar"],
   ["Scroll"]=["Pact"],
   ["Throne"]=["Jade"],
-  ["Sun"]=["Pillar","Star"],
-  ["Moon"]=["Energy"],
+  ["Sun"]=["Pillar","Pulse"],
+  ["Moon"]=["Done","Energy","Jade","Star","Pulse"],
   ["JadeVial"]=["Jade"],
   ["Essence"]=["Energy"],
   ["SpireVial"]=["Pillar"],

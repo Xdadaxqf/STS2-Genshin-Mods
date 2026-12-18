@@ -55,6 +55,7 @@ exports.vial=i=>vials[i];
 exports.term=i=>status[i];
 exports.pack=add=>{
  for(let i=0;i<20;i++)add('Badge'+String(i+1).padStart(2,'0')+'.ctex',powers[i]);
+ add('TrialSeal.ctex',texture('TrialSeal',0,0,...sizes.TrialSeal,192,192));
  add('Face.ctex',texture('Revised',833,550,515,515,192,192,true));
  add('portrait.tscn',fs.readFileSync('portrait.tscn'));
  add('Doze.ctex',texture('Doze',0,0,...sizes.Doze));

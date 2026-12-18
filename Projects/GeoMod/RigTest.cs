@@ -38,7 +38,32 @@ internal static class RigTest{
   try{
    var folder=System.Environment.GetEnvironmentVariable("GEO_RENDER")!;
    var vp=new SubViewport{Size=new Vector2I(960,540),RenderTargetUpdateMode=SubViewport.UpdateMode.Always};
-   tree.Root.AddChild(vp);if(System.Environment.GetEnvironmentVariable("EVENT_RENDER")=="1"){await EventPreview.Run(vp,folder);tree.Quit();return;}if(System.Environment.GetEnvironmentVariable("ENEMY_RENDER")=="1"){await GoldRig.Rehearsal(vp,folder);tree.Quit();return;}if(System.Environment.GetEnvironmentVariable("STATUS_RENDER")=="1"){await FoePreview.Render(vp,folder);tree.Quit();return;}
+   tree.Root.AddChild(vp);
+   if(System.Environment.GetEnvironmentVariable("HALO_RENDER")=="1"){
+    async Task Snap(string name){
+     for(int k=0;k<3;k++)await tree.ToSignal(RenderingServer.Singleton,RenderingServer.SignalName.FramePostDraw);
+     using var img=vp.GetTexture().GetImage();
+     img.SavePng(System.IO.Path.Combine(folder,name+".png"));
+    }
+    var haloBg=new ColorRect{Color=new Color("1c142e"),Size=new(960,540)};vp.AddChild(haloBg);
+    var ei=ModelDb.AllCharacters.Single(x=>x.GetType().Name=="Narukami");
+    var draw=HarmonyLib.AccessTools.Method(ei.GetType(),"DrawHalo");
+    var ring=new Node2D{Position=new(245,270),Scale=new(1.7f,1.7f)};vp.AddChild(ring);
+    ring.Draw+=()=>draw.Invoke(null,[ring,5]);
+    var actor=(Node2D)HarmonyLib.AccessTools.Method(ei.GetType(),"TryCreateCreatureVisuals").Invoke(ei,null)!;
+    actor.Position=new(745,478);actor.Scale=new(1.18f,1.18f);vp.AddChild(actor);
+    actor.GetNode<Node2D>("Visuals/Ring").SetMeta("count",9);
+    await Snap("halo");actor.QueueFree();ring.QueueFree();haloBg.QueueFree();
+    foreach(string mod in new[]{"GeoMod","RaidenMod"}){
+     var poster=GD.Load<PackedScene>("res://"+mod+"/select.tscn").Instantiate<Control>();vp.AddChild(poster);
+     foreach(var size in new[]{new Vector2I(960,540),new Vector2I(800,600),new Vector2I(1260,540)}){
+      vp.Size=size;await Snap(mod+size.X);
+     }
+     poster.QueueFree();
+    }
+    tree.Quit();return;
+   }
+   if(System.Environment.GetEnvironmentVariable("EVENT_RENDER")=="1"){await EventPreview.Run(vp,folder);tree.Quit();return;}if(System.Environment.GetEnvironmentVariable("ENEMY_RENDER")=="1"){await GoldRig.Rehearsal(vp,folder);tree.Quit();return;}if(System.Environment.GetEnvironmentVariable("STATUS_RENDER")=="1"){await FoePreview.Render(vp,folder);tree.Quit();return;}
    if(System.Environment.GetEnvironmentVariable("GEO_WHALE_RENDER")=="1"){await WhaleStrikeFx.Preview(vp,folder);tree.Quit();return;}
    if(System.Environment.GetEnvironmentVariable("MINT_RENDER")=="1"){await GoldFx.Preview(vp,folder);tree.Quit();return;}
    if(System.Environment.GetEnvironmentVariable("GEO_FORMS")=="1"){

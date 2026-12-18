@@ -6,6 +6,10 @@ const revisions={"Rock":["Pillar04","Pillar08","Pillar09","Pillar10","Pillar12",
 for(const [sheet,ids] of Object.entries(revisions))ids.forEach((id,i)=>aux[id]=[sheet,i+1]);
 const limits={Pillar:16,Jade:16,Spear:15,Star:14,Pact:11,Link:13};
 function rect(id){
+ if(id==='PeakRain'||id==='StarCall'){
+  const [W,H]=sizes.Ancients,slot=id==='PeakRain'?1:2;
+  return {sheet:'Ancients',slot,x:(slot-1)*W/2+4,y:4,w:W/2-8,h:H/2-8,W,H};
+ }
  if(id==='Link10'){
   const [W,H]=sizes.Crown,w=Math.min(W,Math.round(H*.7)),h=Math.min(H,Math.round(W/.7));
   return {sheet:'Crown',slot:1,x:Math.floor((W-w)/2),y:Math.floor((H-h)/2),w,h,W,H};

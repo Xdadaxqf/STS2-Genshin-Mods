@@ -1,6 +1,7 @@
 namespace RaidenMod;
 [RegisterCard(typeof(StormCards))] public sealed class ThunderStrike():EiCard(0,1,CardType.Attack,CardRarity.Basic,TargetType.AnyEnemy);
 [RegisterCard(typeof(StormCards))] public sealed class ThunderGuard():EiCard(1,1,CardType.Skill,CardRarity.Basic,TargetType.Self);
+[RegisterArchaicToothTranscendence(typeof(StormGaze))]
 [RegisterCard(typeof(StormCards))] public sealed class OpenEye():EiCard(2,1,CardType.Skill,CardRarity.Basic,TargetType.Self);
 [RegisterArchaicToothTranscendence(typeof(DivineNaginata))]
 [RegisterCard(typeof(StormCards))] public sealed class Naginata():EiCard(3,1,CardType.Attack,CardRarity.Basic,TargetType.AnyEnemy);
@@ -29,6 +30,7 @@ namespace RaidenMod;
 [RegisterCard(typeof(StormCards))] public sealed class Shadow():EiCard(26,1,CardType.Power,CardRarity.Uncommon,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class Centuries():EiCard(27,2,CardType.Attack,CardRarity.Uncommon,TargetType.AnyEnemy);
 [RegisterCard(typeof(StormCards))] public sealed class Seed():EiCard(28,1,CardType.Power,CardRarity.Rare,TargetType.Self);
+[RegisterArchaicToothTranscendence(typeof(StormParry))]
 [RegisterCard(typeof(StormCards))] public sealed class Guard():EiCard(29,1,CardType.Skill,CardRarity.Common,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class Return():EiCard(30,1,CardType.Attack,CardRarity.Common,TargetType.AnyEnemy);
 [RegisterCard(typeof(StormCards))] public sealed class Drill():EiCard(31,1,CardType.Skill,CardRarity.Common,TargetType.Self);
@@ -86,6 +88,8 @@ namespace RaidenMod;
 [RegisterCard(typeof(StormCards))] public sealed class Cascade():EiCard(83,2,CardType.Skill,CardRarity.Rare,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class Bastion():EiCard(84,1,CardType.Power,CardRarity.Rare,TargetType.Self);
 [RegisterCard(typeof(StormCards))] public sealed class DivineNaginata():EiCard(85,1,CardType.Attack,CardRarity.Ancient,TargetType.AnyEnemy);
+[RegisterCard(typeof(StormCards))] public sealed class StormGaze():EiCard(86,1,CardType.Skill,CardRarity.Ancient,TargetType.Self);
+[RegisterCard(typeof(StormCards))] public sealed class StormParry():EiCard(87,1,CardType.Skill,CardRarity.Ancient,TargetType.Self);
 [RegisterTouchOfOrobasRefinement(typeof(EternalMusou))]
 [RegisterRelic(typeof(StormRelics))] public sealed class Musou:EngineRelic {}
 [RegisterRelic(typeof(StormRelics))] public sealed class Grass():EiRelic(RelicRarity.Common);
@@ -131,7 +135,12 @@ internal static class NewRules { public static bool Exhaust(int index)=>index is
 [RegisterPower] public sealed class Storm83():StormStatus(83);
 [RegisterPower] public sealed class Storm84():StormStatus(84);
 [RegisterPower] public sealed class Storm86():StormStatus(86);
-public abstract partial class EngineRelic { int Level(int k)=>k switch{0=>s.charge,1=>s.eye,2=>s.counter,3=>s.triggers,4=>s.energy,5=>s.nextCharge,9=>s.wheel,11=>s.dreams,17=>s.omen,18=>s.screen,20=>s.wide,26=>s.shadow,28=>s.seed,34=>s.still,36=>s.wrath,39=>s.afterglow,48=>s.eternity,56=>s.revolve,64=>s.raven,65=>s.stars,66=>s.iris,74=>s.seasons,75=>s.butterfly,82=>s.tiger,83=>s.cascade,84=>s.bastion,86=>s.storedDamage,_=>0}; async Task Sync(PlayerChoiceContext c){if(Me.IsDead||Me.CombatState==null||Battle.HittableEnemies.Count==0)return;
+[RegisterPower] public sealed class Storm87():StormStatus(87);
+[RegisterPower] public sealed class Storm88():StormStatus(88);
+[RegisterPower] public sealed class Storm89():StormStatus(89);
+[RegisterPower] public sealed class Storm90():StormStatus(90);
+[RegisterPower] public sealed class Storm91():StormStatus(91);
+public abstract partial class EngineRelic { int Level(int k)=>k switch{0=>s.charge,1=>s.eye,2=>s.counter,3=>s.triggers,4=>s.energy,5=>s.nextCharge,9=>s.wheel,11=>s.dreams,17=>s.omen,18=>s.screen,20=>s.wide,26=>s.shadow,28=>s.seed,34=>s.still,36=>s.wrath,39=>s.afterglow,48=>s.eternity,56=>s.revolve,64=>s.raven,65=>s.stars,66=>s.iris,74=>s.seasons,75=>s.butterfly,82=>s.tiger,83=>s.cascade,84=>s.bastion,86=>s.storedDamage,87=>s.StoredCount,88=>s.armorHits,89=>s.craneDraw,90=>s.tigerNext,91=>s.followUp,_=>0}; async Task Sync(PlayerChoiceContext c){if(Me.IsDead||Me.CombatState==null||Battle.HittableEnemies.Count==0)return;
 await SyncBadge<Storm0>(c,0);
 await SyncBadge<Storm1>(c,1);
 await SyncBadge<Storm2>(c,2);
@@ -159,4 +168,9 @@ await SyncBadge<Storm82>(c,82);
 await SyncBadge<Storm83>(c,83);
 await SyncBadge<Storm84>(c,84);
 await SyncBadge<Storm86>(c,86);
+await SyncBadge<Storm87>(c,87);
+await SyncBadge<Storm88>(c,88);
+await SyncBadge<Storm89>(c,89);
+await SyncBadge<Storm90>(c,90);
+await SyncBadge<Storm91>(c,91);
 }}

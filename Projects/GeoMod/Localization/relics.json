@@ -47,13 +47,16 @@
   "GEO_MOD_RELIC_THRONE.title": "山岳王座",
   "GEO_MOD_RELIC_THRONE.description": "首领战利品。每回合额外获得1能量，[gold]持盾[/gold]攻击增伤提升至40%。",
   "GEO_MOD_RELIC_THRONE.flavor": "岩庭 · 山岳王座",
-  "GEO_MOD_RELIC_SUN.title": "日冕",
-  "GEO_MOD_RELIC_SUN.description": "首领战利品。开战额外召唤2[gold]岩脊[/gold]，[gold]岩脊[/gold]上限增加1，[gold]天星[/gold]伤害翻倍。",
-  "GEO_MOD_RELIC_SUN.flavor": "岩庭 · 日冕",
-  "GEO_MOD_RELIC_MOON.title": "月轮",
-  "GEO_MOD_RELIC_MOON.description": "首领战利品。每回合额外抽2张牌并获得3[gold]岩能[/gold]。",
-  "GEO_MOD_RELIC_MOON.flavor": "岩庭 · 月轮",
+  "GEO_MOD_RELIC_SUN.title": "千岩日冕",
+  "GEO_MOD_RELIC_SUN.description": "第二幕首领奖励。开战额外召唤2[gold]岩脊[/gold]，上限增加1。每轮[gold]共鸣[/gold]后，基础伤害额外增加1。",
+  "GEO_MOD_RELIC_SUN.flavor": "岩庭 · 千岩日冕",
+  "GEO_MOD_RELIC_MOON.title": "契月轮",
+  "GEO_MOD_RELIC_MOON.description": "第三幕首领奖励。每回合多抽1张牌。每场战斗首次[gold]履约[/gold]获得5[gold]岩能[/gold]和12[gold]玉璋[/gold]。[gold]天星[/gold]额外[gold]共鸣[/gold]1轮。",
+  "GEO_MOD_RELIC_MOON.flavor": "岩庭 · 契月轮",
   "GEO_MOD_RELIC_IMPERIAL_HEART.title": "帝君之心",
   "GEO_MOD_RELIC_IMPERIAL_HEART.description": "开战获得30[gold]玉璋[/gold]、2[gold]岩脊[/gold]。每回合获得3[gold]岩能[/gold]及[gold]地心[/gold]。[gold]持盾[/gold]时攻击增伤20%。",
-  "GEO_MOD_RELIC_IMPERIAL_HEART.flavor": "磐岩犹在，契约长存。"
+  "GEO_MOD_RELIC_IMPERIAL_HEART.flavor": "磐岩犹在，契约长存。",
+  "GEO_MOD_RELIC_TRIAL_SEAL.title": "试炼之契",
+  "GEO_MOD_RELIC_TRIAL_SEAL.description": "全队累积生效。每人独享战后追加奖励。\n一阶：敌人生命与上限+35%。额外选牌1次。\n二阶：敌人获得2点力量、5层覆甲（联机提高）。再加2次选牌和1件随机遗物。\n三阶：全队开战获得1层虚弱、2层易伤。再加1瓶随机药水及普通战30、精英战60、首领战100金币。\n额外选牌按普通战稀有度生成。无战利品时不追加。",
+  "GEO_MOD_RELIC_TRIAL_SEAL.flavor": "“旅行者，前面的家伙怎么又变厉害了？”"
 }

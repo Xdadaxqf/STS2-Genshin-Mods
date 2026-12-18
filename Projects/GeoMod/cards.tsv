@@ -87,7 +87,7 @@
 石契 1 S charge5/7 pillar1 craft2
 崩雷 2 M aoe18/26 pulse1
 结阵 1 S block12/16 stance2 charge2
-岩庭之主 3/2 P crown1
+岩庭之主 6/5 P crown1
 天地同寿 3 S jade30/45 charge10 pillar3 exhaust
 归墟 3 M aoe35/50 wave50 pulse2
 开天 2 P gift1/2
@@ -98,3 +98,5 @@
 升岩 1 A hit10/15 pillar1 exhaust ethereal
 守玉 1 S jade12/18 pulse1 exhaust ethereal
 天星 0 M meteor50/75 exhaust retain
+岩雨·千峰贯日 1 A hit6/8 times3 stance2/3
+地脉·群山引星 1 S pillar1/2 charge8/10 draw2

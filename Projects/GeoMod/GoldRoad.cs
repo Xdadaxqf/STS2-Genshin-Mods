@@ -73,7 +73,7 @@ internal static class GoldRoad
         void Patch(Type t, string method, string prefix) => h.Patch(AccessTools.Method(t, method), prefix: new HarmonyMethod(typeof(GoldRoad), prefix));
         h.Patch(AccessTools.Method(typeof(MegaCrit.Sts2.Core.Nodes.Screens.Map.NBossMapPoint), "_Ready"), postfix: new HarmonyMethod(typeof(GoldRoad), nameof(Marker)));
         h.Patch(AccessTools.Method(typeof(NMapScreen), "SetMap"), prefix: new HarmonyMethod(typeof(GoldRoad), nameof(ResetStaleMapNodes)));
-        Patch(typeof(RunManager), "EnterNextAct", nameof(Invite));
+        Patch(typeof(RunManager), "EnterNextAct", nameof(ExtendRun));
         Patch(typeof(ActModel), "CreateMap", nameof(Map));
         Patch(typeof(RunManager), "RollRoomTypeFor", nameof(Roll));
         Patch(typeof(RunManager), "CreateRoom", nameof(Room));
@@ -82,12 +82,11 @@ internal static class GoldRoad
     static void Marker(MegaCrit.Sts2.Core.Nodes.Screens.Map.NBossMapPoint __instance, EncounterModel ____bossEncounter)
     {
         if (____bossEncounter is not DuelGold) return;
-        var container = __instance.GetNode<Node2D>("%SpriteContainer");
-        __instance.GetNode<Node2D>("%SpineSprite").Hide();
-        __instance.GetNode<TextureRect>("%PlaceholderImage").Hide();
-        __instance.GetNode<TextureRect>("%PlaceholderOutline").Hide();
-        var head = new Sprite2D { Texture = GoldRig.Art("forms"), RegionEnabled = true, RegionRect = new Rect2(950, 0, 263, 257), Scale = Vector2.One * .63f };
-        container.AddChild(head);
+        // Keep the base game's two static layers, tint changes, hit area and focus tween.
+        var ink = __instance.GetNode<TextureRect>("%PlaceholderImage");
+        var paper = __instance.GetNode<TextureRect>("%PlaceholderOutline");
+        ink.Texture = GoldRig.Art("duel_mark");
+        paper.Texture = GoldRig.Art("duel_back");
     }
     static bool IsGoldAct(ActModel? act)
     {
@@ -121,40 +120,21 @@ internal static class GoldRoad
         }
     }
     static bool Active(RunState? s) => s is not null && s.CurrentActIndex >= 0 && s.CurrentActIndex < s.Acts.Count && s.Act.BossEncounter is DuelGold;
-    internal static bool CanOfferInvitation(RunState? s) =>
-        s is { Acts.Count: > 0 } && s.CurrentActIndex == s.Acts.Count - 1 && !IsGoldAct(s.Act)
-        && s.Players.Any(p => p.Character is Warden) && s.GameMode.ToString() == "Standard";
-    static bool Invite(RunManager __instance, ref Task __result)
+    internal static bool ShouldAppend(RunState? s) =>
+        s is { Acts.Count: > 0 } && s.CurrentActIndex == s.Acts.Count - 1 && !s.Acts.Any(IsGoldAct)
+        && s.GameMode.ToString() == "Standard";
+    static void ExtendRun(RunManager __instance)
     {
-        var s = __instance.DebugOnlyGetState();
-        if (bypass || !CanOfferInvitation(s) || s!.CurrentRoom?.RoomType != RoomType.Boss || DisplayServer.GetName() == "headless") return true;
-        __result = Choose(__instance, s); return false;
-    }
-    [ThreadStatic] static bool bypass;
-    internal static async Task<bool> Vote(RunManager rm, RunState s)
-    {
-        var sync = rm.PlayerChoiceSynchronizer;
-        var votes = s.Players.Select(p => (p, id: sync.ReserveChoiceId(p))).ToArray();
-        var mine = votes.Single(x => x.p == LocalContext.GetMe(s));
-        var yes = await GoldChat.Ask();
-        if (rm.DebugOnlyGetState() != s) return false;
-        sync.SyncLocalChoice(mine.p, mine.id, PlayerChoiceResult.FromIndex(yes ? 1 : 0));
-        foreach (var x in votes) if (x.p != mine.p) yes &= (await sync.WaitForRemoteChoice(x.p, x.id)).AsIndex() == 1;
-        return yes;
-    }
-    static async Task Choose(RunManager rm, RunState s)
-    {
-        var yes = await Vote(rm, s);
-        if (rm.DebugOnlyGetState() != s) return;
-        if (yes) Append(s);
-        Task next;
-        try { bypass = true; next = rm.EnterNextAct(); } finally { bypass = false; }
-        await next;
+        var run = __instance.DebugOnlyGetState();
+        if (ShouldAppend(run) && run!.CurrentRoom?.RoomType == RoomType.Boss) Append(run);
     }
     internal static GoldenHouseAct Append(RunState s)
     {
         var act = (GoldenHouseAct)ModelDb.Act<GoldenHouseAct>().ToMutable();
-        act.SetRooms(new RoomSet { Ancient = s.Act.Ancient, Boss = ModelDb.Encounter<DuelGold>() });
+        // A restored multiplayer act can have a boss but no Ancient. Never read
+        // that throwing property. Resolve the same canonical model on every peer.
+        var ancient = ModelDb.AllSharedAncients.OrderBy(a => a.Id.Entry, StringComparer.Ordinal).First();
+        act.SetRooms(new RoomSet { Ancient = ancient, Boss = ModelDb.Encounter<DuelGold>() });
         // Append only after every act currently in the run, including acts from
         // other mods, so the Golden House is always the final act.
         var acts = s.Acts.Where(a => !IsGoldAct(a)).Append((ActModel)act).ToList();
@@ -240,7 +220,9 @@ public abstract class GoldVisit : ModEventTemplate
     {
         var p = Owner!; var heart = HeartLogic.Find(p);
         EventOption Option(string id, Func<Task> action) => new(this, async () => { if (IsFinished) return; await action(); SetEventFinished(PageDescription(id)); }, InitialOptionKey(id), []);
-        if (heart == null) return [Option("REST", () => CreatureCmd.Heal(p.Creature, 12)), Option("GOLD", () => PlayerCmd.GainGold(75, p))];
+        if (heart == null) return this is NorthBank
+            ? [Option("REST", () => PlayerCmd.GainGold(Math.Min(120,p.Gold/4),p)), Option("GOLD", () => CreatureCmd.Heal(p.Creature,18))]
+            : [Option("REST", () => CreatureCmd.GainMaxHp(p.Creature,6)), Option("GOLD", () => CreatureCmd.Heal(p.Creature,26))];
         var choices = new List<EventOption>();
         for (int i = 1; i <= 3; i++)
         {
@@ -270,4 +252,5 @@ public abstract class GoldVisit : ModEventTemplate
 }
 [RegisterSharedEvent] public sealed class NorthBank : GoldVisit { }
 [RegisterSharedEvent] public sealed class MintVault : GoldVisit { }
+
 

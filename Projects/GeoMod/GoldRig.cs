@@ -8,37 +8,6 @@ using STS2RitsuLib.Scaffolding.Visuals.StateMachine;
 namespace GeoMod;
 internal static class GoldChat
 {
-    static StyleBoxFlat Box() => new() { BgColor = new Color("111728f6"), BorderColor = new Color("d9ae69"), BorderWidthBottom = 2, BorderWidthTop = 2, CornerRadiusBottomLeft = 10, CornerRadiusBottomRight = 10, CornerRadiusTopLeft = 10, CornerRadiusTopRight = 10, ContentMarginLeft = 32, ContentMarginRight = 32, ContentMarginTop = 16, ContentMarginBottom = 20 };
-    static VBoxContainer Window(CanvasLayer layer, string who, string line)
-    {
-        var p = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Stop };
-        p.AddThemeStyleboxOverride("panel", Box()); layer.AddChild(p);
-        p.SetAnchorsPreset(Control.LayoutPreset.Center);
-        p.OffsetLeft = -380; p.OffsetRight = 380; p.OffsetTop = -125;
-        var v = new VBoxContainer { MouseFilter = p.MouseFilter }; p.AddChild(v);
-        void Text(string t, int size, string color)
-        {
-            var l = new Label { Text = t, MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = new Color(color) };
-            l.AddThemeFontSizeOverride("font_size", size); v.AddChild(l);
-        }
-        Text(who, 23, "ffce7e"); Text(line, 24, "fff2dd"); return v;
-    }
-    internal static Task<bool> Ask()
-    {
-        var layer = new CanvasLayer { Layer = 125 }; ((SceneTree)Godot.Engine.GetMainLoop()).Root.AddChild(layer);
-        var veil = new ColorRect { Color = new Color("050810b8") }; layer.AddChild(veil); veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        var v = Window(layer, "达达利亚　 /　 黄金屋的邀约", "钟离先生，陪我打一场吧！这次，换我请。\n全员赴约将进入第四幕。婉拒则正常通关。");
-        var result = new TaskCompletionSource<bool>();
-        var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }; v.AddChild(row);
-        foreach (var yes in new[] { true, false })
-        {
-            var button = new Button { Text = yes ? "赴约 · 黄金屋" : "婉拒 · 返回", CustomMinimumSize = new(260, 56) };
-            button.AddThemeFontSizeOverride("font_size", 22); row.AddChild(button);
-            button.Pressed += () => { layer.QueueFree(); result.TrySetResult(yes); };
-            if (yes) button.GrabFocus();
-        }
-        layer.TreeExited += () => result.TrySetResult(false); return result.Task;
-    }
     // Same component as FlavorSynchronizer. Never replace a real multiplayer ping.
     internal static void Say(Creature? speaker, string text)
     {

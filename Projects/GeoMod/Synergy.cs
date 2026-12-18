@@ -240,6 +240,7 @@ internal sealed class Synergy {
   if(System.Environment.GetEnvironmentVariable("GEO_QUICK")!="1")
   foreach(var model in ModelDb.Character<Warden>().CardPool.AllCards.Where(c=>c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare or CardRarity.Ancient))
    foreach(bool plus in new[]{false,true})cases.Add((model.GetType().Name,model,plus));
+  if(System.Environment.GetEnvironmentVariable("CHECK_ANCIENTS")=="1")cases.RemoveAll(c=>c.model is not (PeakRain or StarCall or Link10));
   foreach(var (name,model,plus) in cases){
    var slot=typeof(CombatManager).GetField("_turnState",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!;
    if(slot.GetValue(CombatManager.Instance)!=null)throw new Exception("Never run over a live combat");

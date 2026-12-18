@@ -19,15 +19,17 @@ const badges=[];
 for(let line of lines('cards')){
  if(line.startsWith('#')){let [_,p,...n]=line.split(' ');pool=p;i=0;counts[p]=n.map(Number);continue}
  let [name,cost,t,...ops]=line.split(' ');i++;
- let id=pool==='Special'?['GeoStrike','GeoGuard','Core','Rise','Ward','Meteor'][i-1]:pool+String(i).padStart(2,'0');
+ let id=pool==='Special'?['GeoStrike','GeoGuard','Core','Rise','Ward','Meteor','PeakRain','StarCall'][i-1]:pool+String(i).padStart(2,'0');
  let rar=pool==='Special'?(i<3?'Basic':'Token'):['Common','Uncommon','Rare'][counts[pool].findIndex(n=>n>0)];
  if(pool!=='Special')counts[pool][['Common','Uncommon','Rare'].indexOf(rar)]--;
  if(id==='Star13'||id==='Pillar18')rar='Uncommon';
- if(id==='Link10')rar='Ancient';
+ if(id==='PeakRain'||id==='StarCall')rar='Ancient';
+ 
+ if(id==='Spear01'||id==='Star01')out+='[RegisterArchaicToothTranscendence(typeof('+(id==='Spear01'?'PeakRain':'StarCall')+'))]\n';
  if(t==='P')badges.push({id,name,ops});
  let [a,b=a]=(cost==='X'?'0':cost).split('/'),type=({M:'Attack',A:'Attack',P:'Power'})[t]||'Skill',target=({M:'AllEnemies',A:'AnyEnemy',T:'AnyEnemy'})[t]||'Self';
- label('cards',id,name,(pool==='Spear'?'枪术。':'')+describe(ops));
- out+='[RegisterCard(typeof(Strata))]\npublic sealed class '+id+'():GeoCard('+a+','+b+',CardType.'+type+',CardRarity.'+rar+',TargetType.'+target+',"'+pool+'","'+ops.join(' ')+'")'+(cost==='X'?' { protected override bool HasEnergyCostX=>true; }':';')+'\n';
+ label('cards',id,name,((pool==='Spear'||id==='PeakRain')?'枪术。':'')+describe(ops));
+ out+='[RegisterCard(typeof(Strata))]\npublic sealed class '+id+'():GeoCard('+a+','+b+',CardType.'+type+',CardRarity.'+rar+',TargetType.'+target+',"'+(id==='PeakRain'?'Spear':id==='StarCall'?'Star':pool)+'","'+ops.join(' ')+'")'+(cost==='X'?' { protected override bool HasEnergyCostX=>true; }':';')+'\n';
 }
 for(let v of Object.values(counts))assert(v.every(n=>n===0));
 for(let line of lines('items')){
@@ -37,12 +39,23 @@ for(let line of lines('items')){
  out+=pot?'[RegisterPotion(typeof(Flasks))]\npublic sealed class '+id+'():Vial(PotionRarity.'+r+',"'+op+'");\n':'[RegisterRelic(typeof(Seals))]\npublic sealed class '+id+'():SealBase(RelicRarity.'+r+')'+(id==='Heart'?' { }':' ;')+'\n'
 }
 for(let [k,v] of Object.entries({title:'钟离',titleObject:'钟离',description:'铸岩为脊，护玉成璋。\\n集满20岩能使天星降临。',unlockText:'已解锁',pronounSubject:'他',pronounObject:'他',pronounPossessive:'他的',possessiveAdjective:'他的',cardsModifierTitle:'岩庭',cardsModifierDescription:'钟离的卡牌',goldMonologue:'契约已成。',eventDeathPrevention:'岩庭庇护',aromaPrinciple:'山石'}))loc.characters['GEO_MOD_CHARACTER_WARDEN.'+k]=v;
-assert.equal(assets.length,119);loc.relics['GEO_MOD_RELIC_IMPERIAL_HEART.title']='帝君之心';loc.relics['GEO_MOD_RELIC_IMPERIAL_HEART.description']=require('./glossary.cjs').mark('ImperialHeart','开战获得30玉璋、2岩脊。每回合获得3岩能及地心。持盾时攻击增伤20%。');loc.relics['GEO_MOD_RELIC_IMPERIAL_HEART.flavor']='磐岩犹在，契约长存。';out+=require('./glossary.cjs').compile(loc);out+=require('./events.cjs')(loc);
+assert.equal(assets.length,121);loc.relics['GEO_MOD_RELIC_IMPERIAL_HEART.title']='帝君之心';loc.relics['GEO_MOD_RELIC_IMPERIAL_HEART.description']=require('./glossary.cjs').mark('ImperialHeart','开战获得30玉璋、2岩脊。每回合获得3岩能及地心。持盾时攻击增伤20%。');loc.relics['GEO_MOD_RELIC_IMPERIAL_HEART.flavor']='磐岩犹在，契约长存。';out+=require('./glossary.cjs').compile(loc);out+=require('./events.cjs')(loc);
 out+=require('./powers.cjs').generate(badges.sort((a,b)=>Number(a.id==='Pillar17')-Number(b.id==='Pillar17')),describe);
 fs.writeFileSync('Catalog.g.cs',out.replace('public sealed class Heart()', '[RegisterTouchOfOrobasRefinement(typeof(ImperialHeart))] public sealed class Heart()').replace('Heart():SealBase(RelicRarity.Starter) { }','Heart:HeartLogic { }'));
 loc.powers={'GEO_MOD_POWER_PETRIFIED.title':'石化','GEO_MOD_POWER_PETRIFIED.description':'施加时附加1层缩小。星陨对该目标造成三倍伤害。该目标回合结束时移除。','GEO_MOD_POWER_PETRIFIED.smartDescription':'受到星陨的伤害变为三倍。回合结束时移除。'};
 require('./gold.cjs')(loc);fs.mkdirSync('Localization',{recursive:true});
 Object.assign(loc.powers,require("./powers.cjs").labels);
+loc.rest_site_ui={
+ 'OPTION_GEO_TRIAL.name':'试炼之契',
+ 'OPTION_GEO_TRIAL.description1':'一阶 · 磐石｜敌人入场时生命上限与当前生命增加35%（向上取整）。\n战后每人额外选牌1次（普通战牌池）。全队共享，消耗选择者的营火行动。',
+ 'OPTION_GEO_TRIAL.description2':'二阶 · 兵锋｜保留一阶。敌人入场时获得2点力量和5层覆甲（联机提高）。\n战后每人再加2组选牌和1件随机遗物，共额外选牌3次。全队共享，消耗选择者的营火行动。',
+ 'OPTION_GEO_TRIAL.description3':'三阶 · 磨损｜保留前两阶。开战时全队获得1层虚弱和2层易伤。\n战后每人再得1瓶随机药水，普通战、精英战、首领战分别多得30、60、100金币。全队共享，消耗选择者的营火行动。'
+};
+Object.assign(loc.relics,{
+ 'GEO_MOD_RELIC_TRIAL_SEAL.title':'试炼之契',
+ 'GEO_MOD_RELIC_TRIAL_SEAL.description':'全队累积生效。每人独享战后追加奖励。\n一阶：敌人生命与上限+35%。额外选牌1次。\n二阶：敌人获得2点力量、5层覆甲（联机提高）。再加2次选牌和1件随机遗物。\n三阶：全队开战获得1层虚弱、2层易伤。再加1瓶随机药水及普通战30、精英战60、首领战100金币。\n额外选牌按普通战稀有度生成。无战利品时不追加。',
+ 'GEO_MOD_RELIC_TRIAL_SEAL.flavor':'“旅行者，前面的家伙怎么又变厉害了？”'
+});
 for(let [k,v] of Object.entries(loc))fs.writeFileSync('Localization/'+k+'.json',JSON.stringify(v,null,2));
 require('./pack.cjs')(loc,assets);
 

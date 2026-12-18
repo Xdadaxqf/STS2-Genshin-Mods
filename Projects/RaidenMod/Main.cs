@@ -23,7 +23,12 @@ public static class Entry {
 
 
   new HarmonyLib.Harmony("RaidenMod.Merchant").CreateClassProcessor(typeof(Shop)).Patch();
+  new HarmonyLib.Harmony("RaidenMod.FakeShop").CreateClassProcessor(typeof(FakeShop)).Patch();
   new HarmonyLib.Harmony("RaidenMod.Camp").CreateClassProcessor(typeof(CampSeat)).Patch();
+  DreamRoad.Install();
+#if DREAM_TEST
+  Callable.From(()=>((SceneTree)Godot.Engine.GetMainLoop()).CreateTimer(10).Timeout+=DreamTest.Run).CallDeferred();
+#endif
   GD.Print("[RaidenMod] registered");
 
  }

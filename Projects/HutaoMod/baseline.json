@@ -1,0 +1,1855 @@
+{
+  "N": 1000,
+  "decks": [
+    [
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 7,
+          "u": false
+        },
+        {
+          "id": 10,
+          "u": true
+        },
+        {
+          "id": 11,
+          "u": true
+        },
+        {
+          "id": 12,
+          "u": false
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 7,
+          "u": true
+        },
+        {
+          "id": 10,
+          "u": true
+        },
+        {
+          "id": 11,
+          "u": true
+        },
+        {
+          "id": 12,
+          "u": false
+        },
+        {
+          "id": 8,
+          "u": false
+        },
+        {
+          "id": 18,
+          "u": false
+        },
+        {
+          "id": 19,
+          "u": true
+        },
+        {
+          "id": 17,
+          "u": false
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 7,
+          "u": true
+        },
+        {
+          "id": 10,
+          "u": true
+        },
+        {
+          "id": 11,
+          "u": true
+        },
+        {
+          "id": 12,
+          "u": false
+        },
+        {
+          "id": 8,
+          "u": false
+        },
+        {
+          "id": 18,
+          "u": false
+        },
+        {
+          "id": 19,
+          "u": true
+        },
+        {
+          "id": 17,
+          "u": false
+        },
+        {
+          "id": 23,
+          "u": false
+        },
+        {
+          "id": 25,
+          "u": true
+        },
+        {
+          "id": 26,
+          "u": true
+        },
+        {
+          "id": 10,
+          "u": false
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 27,
+          "u": false
+        },
+        {
+          "id": 28,
+          "u": true
+        },
+        {
+          "id": 29,
+          "u": false
+        },
+        {
+          "id": 30,
+          "u": true
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 27,
+          "u": false
+        },
+        {
+          "id": 28,
+          "u": true
+        },
+        {
+          "id": 29,
+          "u": false
+        },
+        {
+          "id": 30,
+          "u": true
+        },
+        {
+          "id": 27,
+          "u": false
+        },
+        {
+          "id": 36,
+          "u": true
+        },
+        {
+          "id": 37,
+          "u": true
+        },
+        {
+          "id": 39,
+          "u": false
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 27,
+          "u": false
+        },
+        {
+          "id": 28,
+          "u": true
+        },
+        {
+          "id": 29,
+          "u": false
+        },
+        {
+          "id": 30,
+          "u": true
+        },
+        {
+          "id": 27,
+          "u": false
+        },
+        {
+          "id": 36,
+          "u": true
+        },
+        {
+          "id": 37,
+          "u": true
+        },
+        {
+          "id": 39,
+          "u": false
+        },
+        {
+          "id": 43,
+          "u": true
+        },
+        {
+          "id": 44,
+          "u": true
+        },
+        {
+          "id": 46,
+          "u": false
+        },
+        {
+          "id": 30,
+          "u": false
+        }
+      ]
+    ],
+    [
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 47,
+          "u": false
+        },
+        {
+          "id": 48,
+          "u": true
+        },
+        {
+          "id": 49,
+          "u": true
+        },
+        {
+          "id": 54,
+          "u": false
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 47,
+          "u": false
+        },
+        {
+          "id": 48,
+          "u": true
+        },
+        {
+          "id": 49,
+          "u": true
+        },
+        {
+          "id": 54,
+          "u": false
+        },
+        {
+          "id": 51,
+          "u": false
+        },
+        {
+          "id": 56,
+          "u": true
+        },
+        {
+          "id": 57,
+          "u": true
+        },
+        {
+          "id": 59,
+          "u": false
+        }
+      ],
+      [
+        {
+          "id": 1,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 2,
+          "u": false
+        },
+        {
+          "id": 3,
+          "u": false
+        },
+        {
+          "id": 4,
+          "u": false
+        },
+        {
+          "id": 5,
+          "u": false
+        },
+        {
+          "id": 47,
+          "u": false
+        },
+        {
+          "id": 48,
+          "u": true
+        },
+        {
+          "id": 49,
+          "u": true
+        },
+        {
+          "id": 54,
+          "u": false
+        },
+        {
+          "id": 51,
+          "u": false
+        },
+        {
+          "id": 56,
+          "u": true
+        },
+        {
+          "id": 57,
+          "u": true
+        },
+        {
+          "id": 59,
+          "u": false
+        },
+        {
+          "id": 63,
+          "u": true
+        },
+        {
+          "id": 65,
+          "u": true
+        },
+        {
+          "id": 66,
+          "u": false
+        },
+        {
+          "id": 48,
+          "u": false
+        }
+      ]
+    ]
+  ],
+  "out": [
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 66.8,
+      "turn": 6,
+      "dmg": 109.165,
+      "peak": 25.311,
+      "open": 15.644
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 73.047,
+      "turn": 6,
+      "dmg": 110.621,
+      "peak": 26.337,
+      "open": 14.766
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 0,
+      "hp": 73.775,
+      "turn": 6,
+      "dmg": 102.073,
+      "peak": 26.517,
+      "open": 13.79
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 60.944,
+      "turn": 6,
+      "dmg": 125.126,
+      "peak": 31.469,
+      "open": 16.246
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 72.064,
+      "turn": 6,
+      "dmg": 134.511,
+      "peak": 37.788,
+      "open": 14.433
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 0,
+      "hp": 73.127,
+      "turn": 6,
+      "dmg": 159.859,
+      "peak": 43.602,
+      "open": 12.379
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 55.973,
+      "turn": 6,
+      "dmg": 113.837,
+      "peak": 35.677,
+      "open": 13.402
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 71.233,
+      "turn": 6,
+      "dmg": 153.177,
+      "peak": 47.187,
+      "open": 12.237
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0,
+      "hp": 69.325,
+      "turn": 6,
+      "dmg": 199.144,
+      "peak": 70.099,
+      "open": 10.587
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 30.284,
+      "turn": 6,
+      "dmg": 143.849,
+      "peak": 33.986,
+      "open": 22.81
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 34.189,
+      "turn": 6,
+      "dmg": 134.14,
+      "peak": 31.527,
+      "open": 21.135
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 0,
+      "hp": 34.384,
+      "turn": 6,
+      "dmg": 134.069,
+      "peak": 32.645,
+      "open": 22.99
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 27.003,
+      "turn": 6,
+      "dmg": 184.899,
+      "peak": 48.153,
+      "open": 21.76
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 36.216,
+      "turn": 6,
+      "dmg": 154.727,
+      "peak": 41.623,
+      "open": 19.035
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 0,
+      "hp": 35.359,
+      "turn": 6,
+      "dmg": 188.239,
+      "peak": 49.291,
+      "open": 19.116
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 23.102,
+      "turn": 6,
+      "dmg": 194.599,
+      "peak": 64.431,
+      "open": 16.373
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 34.259,
+      "turn": 6,
+      "dmg": 176.096,
+      "peak": 53.146,
+      "open": 15.775
+    },
+    {
+      "mode": "fixed",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0,
+      "hp": 32.56,
+      "turn": 6,
+      "dmg": 224.326,
+      "peak": 76.714,
+      "open": 14.708
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 75.456,
+      "turn": 3.467,
+      "dmg": 57.118,
+      "peak": 23.158,
+      "open": 15.644
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 77.911,
+      "turn": 3.427,
+      "dmg": 58.046,
+      "peak": 24.022,
+      "open": 15.509
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 77.527,
+      "turn": 3.505,
+      "dmg": 57.297,
+      "peak": 24.653,
+      "open": 15.822
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 57.861,
+      "turn": 5.604,
+      "dmg": 104.665,
+      "peak": 29.261,
+      "open": 15.671
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 70.119,
+      "turn": 5.302,
+      "dmg": 105.315,
+      "peak": 33.517,
+      "open": 14.407
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 71.736,
+      "turn": 5.041,
+      "dmg": 104.608,
+      "peak": 33.144,
+      "open": 12.359
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 33.121,
+      "turn": 7.614,
+      "dmg": 178.87,
+      "peak": 52.58,
+      "open": 13.024
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 57.937,
+      "turn": 7.039,
+      "dmg": 171.171,
+      "peak": 47.468,
+      "open": 12.199
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 57.489,
+      "turn": 6.208,
+      "dmg": 174.135,
+      "peak": 55.855,
+      "open": 9.701
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 41.179,
+      "turn": 2.764,
+      "dmg": 58.261,
+      "peak": 29.543,
+      "open": 23.824
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 42.532,
+      "turn": 2.906,
+      "dmg": 58.926,
+      "peak": 27.377,
+      "open": 22.916
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 41.517,
+      "turn": 2.67,
+      "dmg": 57.698,
+      "peak": 30.212,
+      "open": 25.4
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 30.836,
+      "turn": 4.279,
+      "dmg": 107.246,
+      "peak": 38.595,
+      "open": 21.76
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 35.984,
+      "turn": 4.773,
+      "dmg": 105.523,
+      "peak": 35.295,
+      "open": 19.035
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 35.998,
+      "turn": 4.371,
+      "dmg": 105.343,
+      "peak": 38.1,
+      "open": 19.116
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.89,
+      "hp": 10.698,
+      "turn": 5.894,
+      "dmg": 176.597,
+      "peak": 60.515,
+      "open": 16.291
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.996,
+      "hp": 22.6,
+      "turn": 6.306,
+      "dmg": 171.742,
+      "peak": 51.579,
+      "open": 15.526
+    },
+    {
+      "mode": "normal",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.995,
+      "hp": 22.275,
+      "turn": 5.872,
+      "dmg": 173.743,
+      "peak": 55.778,
+      "open": 13.407
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 66.782,
+      "turn": 6.156,
+      "dmg": 101.967,
+      "peak": 23.548,
+      "open": 15.644
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 73.154,
+      "turn": 6.09,
+      "dmg": 102.025,
+      "peak": 24.53,
+      "open": 14.766
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 73.703,
+      "turn": 6.566,
+      "dmg": 101.285,
+      "peak": 24.801,
+      "open": 13.79
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 38.498,
+      "turn": 8.764,
+      "dmg": 187.086,
+      "peak": 36.013,
+      "open": 15.128
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 60.599,
+      "turn": 8.565,
+      "dmg": 185.294,
+      "peak": 39.407,
+      "open": 14.248
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 66.575,
+      "turn": 7.662,
+      "dmg": 184.435,
+      "peak": 43.019,
+      "open": 11.889
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.816,
+      "hp": 10.41,
+      "turn": 9.641,
+      "dmg": 305.365,
+      "peak": 71.656,
+      "open": 13.012
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 42.45,
+      "turn": 10.879,
+      "dmg": 303.341,
+      "peak": 53.764,
+      "open": 12.199
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 47.783,
+      "turn": 8.574,
+      "dmg": 309.351,
+      "peak": 76.403,
+      "open": 9.584
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 33.06,
+      "turn": 4.934,
+      "dmg": 103.279,
+      "peak": 30.822,
+      "open": 22.81
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 36.087,
+      "turn": 5.241,
+      "dmg": 103.061,
+      "peak": 28.576,
+      "open": 21.135
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 36.194,
+      "turn": 5.282,
+      "dmg": 102.046,
+      "peak": 29.782,
+      "open": 22.99
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 0.998,
+      "hp": 19.017,
+      "turn": 6.527,
+      "dmg": 187.202,
+      "peak": 46.988,
+      "open": 21.288
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 28.543,
+      "turn": 7.502,
+      "dmg": 185.687,
+      "peak": 42.547,
+      "open": 18.673
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 30.005,
+      "turn": 6.56,
+      "dmg": 184.739,
+      "peak": 47.257,
+      "open": 18.382
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.168,
+      "hp": 0.939,
+      "turn": 6.561,
+      "dmg": 217.719,
+      "peak": 65.628,
+      "open": 16.291
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.759,
+      "hp": 7.34,
+      "turn": 9.464,
+      "dmg": 285.909,
+      "peak": 56.944,
+      "open": 15.441
+    },
+    {
+      "mode": "double",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.898,
+      "hp": 14.21,
+      "turn": 7.885,
+      "dmg": 300.503,
+      "peak": 79.06,
+      "open": 12.766
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 70.259,
+      "turn": 5.366,
+      "dmg": 101.9,
+      "peak": 26.837,
+      "open": 18.672
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 75.458,
+      "turn": 5.267,
+      "dmg": 102.162,
+      "peak": 27.717,
+      "open": 18.685
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 75.307,
+      "turn": 5.459,
+      "dmg": 101.201,
+      "peak": 26.693,
+      "open": 18.862
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 51.104,
+      "turn": 7.462,
+      "dmg": 185.663,
+      "peak": 39.55,
+      "open": 20.82
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 68.647,
+      "turn": 7.442,
+      "dmg": 184.792,
+      "peak": 42.404,
+      "open": 18.369
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 71.991,
+      "turn": 6.585,
+      "dmg": 183.762,
+      "peak": 45.928,
+      "open": 16.323
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.998,
+      "hp": 24.364,
+      "turn": 8.388,
+      "dmg": 318.04,
+      "peak": 80.223,
+      "open": 19.757
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 55.769,
+      "turn": 9.554,
+      "dmg": 302.735,
+      "peak": 57.395,
+      "open": 17.203
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 58.817,
+      "turn": 7.112,
+      "dmg": 308.758,
+      "peak": 93.52,
+      "open": 14.087
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 1,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 36.481,
+      "turn": 4.399,
+      "dmg": 103.33,
+      "peak": 33.303,
+      "open": 26.192
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 1,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 39.971,
+      "turn": 4.585,
+      "dmg": 102.824,
+      "peak": 31.224,
+      "open": 24.612
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 1,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 39.741,
+      "turn": 4.535,
+      "dmg": 102.146,
+      "peak": 32.833,
+      "open": 26.304
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 2,
+      "route": "彼岸重击",
+      "win": 1,
+      "hp": 24.646,
+      "turn": 5.567,
+      "dmg": 187.534,
+      "peak": 52.255,
+      "open": 28.177
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 2,
+      "route": "血梅留香",
+      "win": 1,
+      "hp": 33.881,
+      "turn": 6.735,
+      "dmg": 185.913,
+      "peak": 44.946,
+      "open": 23.279
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 2,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 34.797,
+      "turn": 5.974,
+      "dmg": 184.399,
+      "peak": 47.637,
+      "open": 23.668
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.732,
+      "hp": 7.059,
+      "turn": 6.423,
+      "dmg": 291.28,
+      "peak": 85.503,
+      "open": 24.712
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.984,
+      "hp": 18.779,
+      "turn": 8.663,
+      "dmg": 302.631,
+      "peak": 61.531,
+      "open": 21.594
+    },
+    {
+      "mode": "double",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.994,
+      "hp": 23.639,
+      "turn": 6.7,
+      "dmg": 308.054,
+      "peak": 95.247,
+      "open": 18.024
+    },
+    {
+      "mode": "boss",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.021,
+      "hp": 0.098,
+      "turn": 11.021,
+      "dmg": 387.381,
+      "peak": 81.334,
+      "open": 13.012
+    },
+    {
+      "mode": "boss",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.301,
+      "hp": 18.994,
+      "turn": 19.417,
+      "dmg": 604.274,
+      "peak": 58.09,
+      "open": 12.199
+    },
+    {
+      "mode": "boss",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.987,
+      "hp": 35.606,
+      "turn": 13.135,
+      "dmg": 663.643,
+      "peak": 126.081,
+      "open": 9.584
+    },
+    {
+      "mode": "boss",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.001,
+      "hp": 0.008,
+      "turn": 6.648,
+      "dmg": 209.912,
+      "peak": 64.966,
+      "open": 16.291
+    },
+    {
+      "mode": "boss",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.04,
+      "hp": 0.135,
+      "turn": 12.384,
+      "dmg": 386.372,
+      "peak": 57.475,
+      "open": 15.441
+    },
+    {
+      "mode": "boss",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.582,
+      "hp": 4.868,
+      "turn": 11.108,
+      "dmg": 553.204,
+      "peak": 113.914,
+      "open": 12.766
+    },
+    {
+      "mode": "boss",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.401,
+      "hp": 2.785,
+      "turn": 11.556,
+      "dmg": 580.205,
+      "peak": 110.958,
+      "open": 19.757
+    },
+    {
+      "mode": "boss",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.944,
+      "hp": 45.738,
+      "turn": 19.034,
+      "dmg": 652.166,
+      "peak": 61.461,
+      "open": 17.203
+    },
+    {
+      "mode": "boss",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 1,
+      "hp": 52.163,
+      "turn": 11.087,
+      "dmg": 663.168,
+      "peak": 144.72,
+      "open": 14.087
+    },
+    {
+      "mode": "boss",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.053,
+      "hp": 0.261,
+      "turn": 7.239,
+      "dmg": 361.088,
+      "peak": 96.394,
+      "open": 24.712
+    },
+    {
+      "mode": "boss",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.568,
+      "hp": 3.663,
+      "turn": 16.072,
+      "dmg": 594.684,
+      "peak": 64.612,
+      "open": 21.594
+    },
+    {
+      "mode": "boss",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.93,
+      "hp": 14.715,
+      "turn": 10.403,
+      "dmg": 649.034,
+      "peak": 136.083,
+      "open": 18.024
+    },
+    {
+      "mode": "ramp",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 0,
+      "turn": 9.084,
+      "dmg": 271.81,
+      "peak": 70.741,
+      "open": 13.012
+    },
+    {
+      "mode": "ramp",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 0,
+      "turn": 13.573,
+      "dmg": 401.475,
+      "peak": 56.339,
+      "open": 12.199
+    },
+    {
+      "mode": "ramp",
+      "energy": 3,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.789,
+      "hp": 16.338,
+      "turn": 12.775,
+      "dmg": 641.093,
+      "peak": 126.656,
+      "open": 9.584
+    },
+    {
+      "mode": "ramp",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0,
+      "hp": 0,
+      "turn": 6.119,
+      "dmg": 180.367,
+      "peak": 61.134,
+      "open": 16.291
+    },
+    {
+      "mode": "ramp",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 0,
+      "turn": 8.756,
+      "dmg": 252.817,
+      "peak": 54.532,
+      "open": 15.441
+    },
+    {
+      "mode": "ramp",
+      "energy": 3,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.131,
+      "hp": 0.869,
+      "turn": 9.354,
+      "dmg": 416.292,
+      "peak": 97.474,
+      "open": 12.766
+    },
+    {
+      "mode": "ramp",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.024,
+      "hp": 0.105,
+      "turn": 9.657,
+      "dmg": 429.914,
+      "peak": 99.53,
+      "open": 19.757
+    },
+    {
+      "mode": "ramp",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0.177,
+      "hp": 1.462,
+      "turn": 16.327,
+      "dmg": 572.034,
+      "peak": 62.176,
+      "open": 17.203
+    },
+    {
+      "mode": "ramp",
+      "energy": 4,
+      "start": 80,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.997,
+      "hp": 43.31,
+      "turn": 11.247,
+      "dmg": 664.623,
+      "peak": 147.821,
+      "open": 14.087
+    },
+    {
+      "mode": "ramp",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "彼岸重击",
+      "win": 0.002,
+      "hp": 0.008,
+      "turn": 6.619,
+      "dmg": 309.096,
+      "peak": 89.961,
+      "open": 24.712
+    },
+    {
+      "mode": "ramp",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "血梅留香",
+      "win": 0,
+      "hp": 0,
+      "turn": 11.048,
+      "dmg": 396.111,
+      "peak": 61.933,
+      "open": 21.594
+    },
+    {
+      "mode": "ramp",
+      "energy": 4,
+      "start": 40,
+      "act": 3,
+      "route": "幽灵夜游",
+      "win": 0.727,
+      "hp": 7.968,
+      "turn": 10.055,
+      "dmg": 607.48,
+      "peak": 133.154,
+      "open": 18.024
+    }
+  ]
+}

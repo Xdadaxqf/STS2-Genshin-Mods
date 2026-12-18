@@ -92,6 +92,8 @@ internal static class CardScore {
   ["Link12"]=["@implosion","@split","pulse","@aftershock"],
   ["Link13"]=["canopy","fuel","crest"],
   ["GeoStrike"]=["@strike"],
+  ["PeakRain"]=["@lances","stance"],
+  ["StarCall"]=["pillar","charge","draw"],
   ["GeoGuard"]=["guard"],
   ["Core"]=["choice"],
   ["Rise"]=["@spike","pillar","@strike"],

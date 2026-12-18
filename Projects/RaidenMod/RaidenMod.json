@@ -3,7 +3,7 @@
   "name": "一心净土 · 雷电影",
   "author": "RaidenMod",
   "description": "积攒愿力，释放无想的一刀。",
-  "version": "0.7.1",
+  "version": "0.8.7",
   "min_game_version":"0.115.0","has_dll": true,
   "has_pck": true,
   "affects_gameplay": true,
@@ -13,4 +13,11 @@
     }
   ]
 }
+
+
+
+
+
+
+
 

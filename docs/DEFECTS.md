@@ -16,7 +16,7 @@
 | [DEF-003](#def-003) | P2 | GeoMod & RaidenMod UI | `StoryArt.cs` 缺少 `art.Size` 零值保护且 `Resized` 事件可能重复绑定 | Fixed (Pending Verify) | 2026-12-18 |
 | [DEF-004](#def-004) | P2 | GeoMod 工程配置 | 测试文件在 `GeoMod.csproj` 与 `#if GEO_TEST` 间的隔离方式不统一 | Closed | 2026-12-18 |
 | [DEF-005](#def-005) | P2 | 开发环境 | 当前工作机 `f:\S2mod\repo` 已补齐 `.NET 9 SDK` 与 Steam 游戏/RitsuLib，仅缺 `pwsh`/`ffmpeg`/`gh` | Closed | 2026-12-18 |
-| [DEF-006](#def-006) | P3 | 双模组质量保障 | 联机、完整手打流程与 `0.10.8`/`0.7.1` 新视觉尚未完成真人实机验收 | Open | 2026-12-18 |
+| [DEF-006](#def-006) | P3 | 三模组质量保障 | 联机、完整手打流程与最新内容（GeoMod `0.10.18` / RaidenMod `0.8.7` / HutaoMod `0.9.0`）尚未完成真人实机验收；本轮源码未发版 | Open | 2026-12-18（2026-12-19 更新） |
 
 ---
 
@@ -54,7 +54,7 @@
 - **级别 / 状态**：`P2` / `Closed`（2026-12-18）
 - **位置**：`Projects/GeoMod/GeoMod.csproj`（L11）
 - **现象**：`GeoMod.csproj` 仅对 `Smoke.cs;Synergy.cs` 使用了 `Compile Remove`，而 `GoldTest.cs`、`RigTest.cs`、`EventChecks.cs`、`UpgradeTest.cs`、`EnemyPreview.cs`、`EventPreview.cs`、`FoePreview.cs` 依赖文件内 `#if GEO_TEST` 包裹。
-- **验证与关闭记录**：已将上述全部 9 个纯测试/预览文件统一纳入 `Condition="'$(GeoTest)'!='True'"` 的 `Compile Remove`，并已在 `.NET SDK 9.0.321` + 真实游戏 DLL 下分别验证 `GeoTest=True` 与 `GeoTest=False` 编译（均 0 警告 0 错误）。
+- **验证与关闭记录**：已将上述全部 9 个纯测试/预览文件统一纳入 `Condition="'$(GeoTest)'!='True'"` 的 `Compile Remove`，并已在 `.NET SDK 9.0.321` + 真实游戏 DLL 下分别验证 `GeoTest=True` 与 `GeoTest=False` 编译（均 0 警告 0 错误）。2026-12-19 合入 Codex 工作时保留该列表，并追加新测试文件 `TrialTest.cs`（共 10 个）。
 
 ### DEF-005
 - **级别 / 状态**：`P2` / `Closed`（2026-12-18）
@@ -64,8 +64,8 @@
 
 ### DEF-006
 - **级别 / 状态**：`P3` / `Open`
-- **位置**：双模组实机验收面（详见 [PROGRESS.md](PROGRESS.md) §4.2）
-- **现象**：多项高交互场景（多人联机与火堆、新宿→黄金屋完整手打、三阶段蓝鲸实时帧率、多目标敌人特效节拍、0.10.8/0.7.1 宽幅事件与手势、RaidenMod 完整对局与读档）尚未由真人实机验收。
+- **位置**：三模组实机验收面（详见 [PROGRESS.md](PROGRESS.md) §4.2）
+- **现象**：多项高交互场景尚未由真人实机验收：GeoMod 的黄金屋自动追加/全角色额外幕/营火试炼与逐阶奖励、蓝鲸实时帧率与多目标特效；RaidenMod 的须臾百梦真实切幕、机械手/风暴实机命中与多人时序；HutaoMod 的完整手打、手动出牌、联机选牌与 0.9.0 长期强度。线上 Release 与自动更新清单也尚未包含本轮新版本/HutaoMod。
 - **建议**：安排一轮实机验收清单走查，逐项勾选 [PROGRESS.md](PROGRESS.md) §4.2 并记录实机截图/日志。
 
 ---

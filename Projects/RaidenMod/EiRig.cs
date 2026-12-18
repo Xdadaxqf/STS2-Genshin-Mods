@@ -85,7 +85,7 @@ internal sealed class EiRig {
    float last=0;
    root.CreateTween().SetLoops().TweenMethod(Callable.From<float>(time=>{
     float dt=time>=last?time-last:time;last=time;
-    rig.Step(Min(dt,.0667f));
+    if(root.Visible)rig.Step(Min(dt,.0667f));
    }),0f,120f,120);
   };
   root.SetMeta("wind",Callable.From<string>(rig.Cue));
@@ -141,5 +141,6 @@ internal sealed class EiRig {
   for(int i=1;i<joints.Count;i++)joints[i].Bone.RotationDegrees=joints[i].Angle;
  }
 }
+
 
 

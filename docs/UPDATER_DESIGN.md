@@ -23,7 +23,7 @@
 ```mermaid
 flowchart LR
     subgraph Publish["发布侧（开发者环境）"]
-        A["编译验收全部 Mod<br/>GeoMod / RaidenMod / GenshinUpdater / 新增 Mod"] --> B["Tools/Release/publish.ps1<br/>生成单文件资产 + SHA-256 + manifest.json (v2)"]
+         A["编译验收全部 Mod<br/>GeoMod / RaidenMod / HutaoMod / GenshinUpdater / 新增 Mod"] --> B["Tools/Release/publish.ps1<br/>生成单文件资产 + SHA-256 + manifest.json (v2)"]
         B --> C["GitHub Release<br/>(唯一事实源，最后上传 manifest.json)"]
     end
 

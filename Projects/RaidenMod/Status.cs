@@ -1,10 +1,22 @@
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 namespace RaidenMod;
 public abstract class StormStatus(int key):ModPowerTemplate {
  internal int Key=>key;
  public override PowerType Type=>PowerType.Buff;
- public override PowerStackType StackType=>PowerStackType.Counter;
+ public override PowerStackType StackType=>key==87?PowerStackType.Single:PowerStackType.Counter;
+ CardModel? Stored=>key==87&&IsMutable?EngineRelic.Find(Owner?.Player)?.StoredCard:null;
+ public override LocString Title{
+  get{
+   if(Stored is not {} card)return base.Title;
+   var title=new LocString("cards","RAIDEN_MOD_STORED_CARD.displayName");
+   title.Add("StoredName",card.Title);
+   return title;
+  }
+ }
+ protected override IEnumerable<IHoverTip> AdditionalHoverTips=>
+  Stored is {} card?[HoverTipFactory.FromCard(card)]:base.AdditionalHoverTips;
  public override string CustomIconPath=>"res://RaidenMod/"+GetType().Name+".ctex";
  public override string CustomBigIconPath=>CustomIconPath;
  
@@ -27,3 +39,5 @@ public abstract partial class EngineRelic {
   badge?.Show(n,Bonus(key),s.dream);
  }
 }
+
+

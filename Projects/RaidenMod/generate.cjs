@@ -18,6 +18,7 @@ cards.forEach(([title,c,d],i)=>{
  // The game renders Exhaust itself. Retain the keyword in the standalone guide.
  if([4,6,12,23,46].includes(i)||expansion[i-49]?.[4]==='exhaust')d=d.replace(/(?:^|。)消耗。$/,m=>m.startsWith('。')?'。':'')
  put('cards',id,{title,description:d.replace(/(\d+)\/(\d+)/g,'{IfUpgraded:show:$2|$1}'),selectionScreenPrompt:'选择一张手牌寄存至下回合。'})
+ if(id==='OpenEye'||id==='Guard')cs+='[RegisterArchaicToothTranscendence(typeof('+(id==='OpenEye'?'StormGaze':'StormParry')+'))]\n'
  if(id==='Naginata')cs+='[RegisterArchaicToothTranscendence(typeof(DivineNaginata))]\n'
  cs+='[RegisterCard(typeof(StormCards))] public sealed class '+id+'():EiCard('+[i,c[0],'CardType.'+type,'CardRarity.'+rarity,'TargetType.'+target].join(',')+');\n'
 })
@@ -33,33 +34,89 @@ events.forEach(([title,intro,...options],i)=>{
 
  options.forEach((t,j)=>{let [a,b]=t.split('｜'),key='pages.INITIAL.options.R'+j
  data[key+'.title']=a;data[key+'.description']=b;data['pages.R'+j+'.description']=outcomes[i][j]})
- const [gold,paid,rest,healed]=[
+ const guest=[
  [
-  "打扫石阶",
-  "巫女递来酬金。最后一片落叶飘到你脚边。",
-  "静听心愿",
-  "石像下有许多细小的声音，渐渐合成一首安眠曲。"
+  [
+   "GOLD",
+   "归还神之眼",
+   "移除一张攻击牌，获得30金币。",
+   "神像下，有人叫出了自己的名字。"
+  ],
+  [
+   "REST",
+   "读完许愿笺",
+   "升级一张技能牌。",
+   "你记住了一个陌生人的愿望。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ],
  [
-  "誊抄旧令",
-  "墨迹未干，奉行所的报酬已经送到了。",
-  "收刀静坐",
-  "雷声远去，你终于能平稳地呼吸了。"
+  [
+   "GOLD",
+   "试刀",
+   "升级一张攻击牌。",
+   "刀尖停在你喉前三寸。"
+  ],
+  [
+   "REST",
+   "交换零件",
+   "失去4点最大生命，移除一张牌。",
+   "人偶替你藏起一段往事。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ],
  [
-  "帮忙送餐",
-  "最后一瓶牛奶送到时，店主已为你备好了工钱。",
-  "尝一口甜点",
-  "团子软糯，甜味在舌尖留了很久。"
+  [
+   "GOLD",
+   "包下最后一锅",
+   "支付25金币，恢复20点生命。",
+   "你连最后一滴甜汤都喝了。"
+  ],
+  [
+   "REST",
+   "学做团子",
+   "获得2点最大生命并恢复5点生命。",
+   "第一串有点歪，第二串刚好。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ],
  [
-  "照看花圃",
-  "园丁收起水壶，把一袋金币递给你。",
-  "树下小憩",
-  "醒来时，花瓣盖满了你的披风。"
+  [
+   "GOLD",
+   "埋下旧愿",
+   "支付42金币，移除一张牌。",
+   "花瓣盖住了旧日的字迹。"
+  ],
+  [
+   "REST",
+   "收集花种",
+   "获得42金币。",
+   "花商把种子小心地装进纸袋。"
+  ],
+  [
+   "LEAVE",
+   "继续赶路",
+   "不拿取任何东西。",
+   "你走回了同伴身边。"
+  ]
  ]
-][i]
-  for(const [key,label,desc,end] of [['GOLD',gold,'获得35金币。',paid],['REST',rest,'回复8点生命。',healed],['LEAVE','离开','不取走任何东西。','你退到一旁，等候同行的人。']]){
+]
+  for(const [key,label,desc,end] of guest[i]){
    const base='pages.INITIAL.options.'+key
    data[base+'.title']=label
    data[base+'.description']=desc
@@ -69,15 +126,26 @@ events.forEach(([title,intro,...options],i)=>{
  cs+='[RegisterSharedEvent] public sealed class '+roads[i]+'():EiEvent('+i+');\n'
 })
 loc.events['RAIDEN_MOD_LOCK.description']='条件不足或已拥有该遗物。'
-;[['愿力','每支付1能量积攒1愿力。3点起可反复拔刀，每点造成5伤害。先触发雷眼再首次拔刀，未满轮返还2愿力，每回合首次拔刀回1能量并抽1张。9点时对全体造成伤害，数值见牌面，额外回1能量并抽1张。'],['雷眼','每打出一张攻击牌，消耗1层并追击6点。跨回合保留。'],['一心净土','可寄存一张非复制手牌，无想的一刀除外。下回合取回，当回合减1费。'],['反制','每完全格挡一段攻击，消耗1层并反击6点。跨回合保留。']].forEach(([title,d],i)=>{
+;[['愿力','每支付1能量积攒1愿力。3点起可反复拔刀，每点造成5伤害。每回合首次拔刀未满轮时，若已触发雷眼或本次消耗至少6愿力，返还2愿力，每回合首次拔刀回1能量并抽1张。9点时对全体造成伤害，数值见牌面，额外回1能量并抽1张。'],['雷眼','每打出一张攻击牌，消耗1层并追击6点。跨回合保留。'],['一心净土','可寄存一张非复制手牌，无想的一刀除外。下回合取回，当回合减1费。'],['反制','每完全格挡一段攻击，消耗1层并反击6点。跨回合保留。']].forEach(([title,d],i)=>{
  loc.cards['RAIDEN_MOD_TERM_'+i+'.title']=title
  loc.cards['RAIDEN_MOD_TERM_'+i+'.description']=d
 })
 cs+='internal static class NewRules { public static bool Exhaust(int index)=>index is '+expansion.flatMap((x,i)=>x[4]==='exhaust'?[i+49]:[]).join(' or ')+'; }\n'
-const counters={0:'charge',1:'eye',2:'counter',3:'triggers',4:'energy',5:'nextCharge',9:'wheel',11:'dreams',17:'omen',20:'wide',26:'shadow',28:'seed',34:'still',36:'wrath',39:'afterglow',48:'eternity',56:'revolve',64:'raven',65:'stars',66:'iris',74:'seasons',75:'butterfly',82:'tiger',84:'bastion',18:'screen',83:'cascade',86:'storedDamage'}
+const counters={0:'charge',1:'eye',2:'counter',3:'triggers',4:'energy',5:'nextCharge',9:'wheel',11:'dreams',17:'omen',20:'wide',26:'shadow',28:'seed',34:'still',36:'wrath',39:'afterglow',48:'eternity',56:'revolve',64:'raven',65:'stars',66:'iris',74:'seasons',75:'butterfly',82:'tiger',84:'bastion',18:'screen',83:'cascade',86:'storedDamage',87:'StoredCount',88:'armorHits',89:'craneDraw',90:'tigerNext',91:'followUp'}
 const labels=['愿力','雷眼','反制','雷眼追击','蓄能','待发愿力']
+labels[88]='雷铠'
+labels[89]='纸鹤寄愿'
+labels[90]='虎啸 · 蓄势'
+labels[91]='追加一击'
 labels[86]='溢出蓄伤'
+labels[87]='净土寄存'
+loc.cards['RAIDEN_MOD_STORED_CARD.displayName']='净土 · {StoredName}'
 const details={
+88:'本回合接下来{Amount}次雷眼追击各获得3点格挡。多张雷铠增加次数。',
+89:'取回净土中的牌时额外抽{Amount}张牌。',
+90:'下回合首次攻击后，对一名敌人追加{Amount}点伤害。',
+91:'本回合下次攻击后，对目标追加{Amount}点伤害。无有效单体目标时随机选择一名敌人。',
+87:'下回合手牌有空位时取回这张牌，该回合费用降低1点。',
 86:'下一次满轮拔刀额外造成{Amount}点伤害。普通拔刀保留蓄伤。',
 0:'当前有{Amount}点愿力，上限9。满轮拔刀对全体造成{Bonus}点伤害，额外获得1点能量并抽1张牌。',
 1:'剩余{Amount}层雷眼。攻击后消耗1层，每次追击造成{Bonus}点伤害。跨回合保留。',
@@ -99,8 +167,8 @@ const details={
 65:'本回合每触发3次雷眼，获得{Amount}点愿力和{Bonus}点能量，抽{Bonus}张牌。',
 66:'每次雷眼追击额外造成{Amount}点伤害。',
 74:'每次成功寄存手牌时，获得{Amount}点愿力和{Bonus}层雷眼。',
-75:'每次取回寄存牌时，获得{Amount}层反制，抽{Bonus}张牌。',
-82:'每次反制时，额外获得{Amount}层雷眼。',
+75:'取回时抽{Bonus}张牌。技能牌提供{Amount}点格挡，攻击牌使本回合下次攻击后追加{Amount}点单体伤害。',
+82:'每轮首次反制后，下回合首次攻击后追加{Amount}点单体伤害。',
 83:'本轮每次反制，额外获得{Amount}点格挡并反击{Bonus}点。',
 84:'每回合开始时，每层反制提供3点格挡和1点愿力，最多计算{Amount}层。'}
 let levels='',calls=''
@@ -140,10 +208,13 @@ function atlasEntry(key){
 }
 assets.set('Visitor.ctex',atlasEntry('visitor'))
 assets.set('Poster.ctex',atlasEntry('poster'))
-names.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('card'+(id==='DivineNaginata'?3:i))))
+names.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('card'+i)))
 items.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('relic'+(id==='EternalMusou'?0:i))))
 roads.forEach((id,i)=>assets.set(id+'.ctex',atlasEntry('event'+i)))
 for(const id of ['portrait','select'])assets.set(id+'.tscn',fs.readFileSync(id+'.tscn'))
 require('./hands.cjs')(assets,tex)
+require('./dream.cjs')(loc,assets)
 require('./pack.cjs')(loc,assets)
+
+
 

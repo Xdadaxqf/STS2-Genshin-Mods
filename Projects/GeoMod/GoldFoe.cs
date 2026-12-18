@@ -5,11 +5,11 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using STS2RitsuLib.Scaffolding.Visuals.StateMachine;
 using Godot;
 namespace GeoMod;
-[RegisterMonster] public sealed class FlameGuard() : GoldFoe(0, 68);
-[RegisterMonster] public sealed class TideGuard() : GoldFoe(1, 86);
-[RegisterMonster] public sealed class ThunderGuard() : GoldFoe(2, 112);
-[RegisterMonster] public sealed class DebtBlade() : GoldFoe(3, 260);
-[RegisterMonster] public sealed class Childe() : GoldFoe(4, 250);
+[RegisterMonster] public sealed class FlameGuard() : GoldFoe(0, 110);
+[RegisterMonster] public sealed class TideGuard() : GoldFoe(1, 135);
+[RegisterMonster] public sealed class ThunderGuard() : GoldFoe(2, 175);
+[RegisterMonster] public sealed class DebtBlade() : GoldFoe(3, 430);
+[RegisterMonster] public sealed class Childe() : GoldFoe(4, 330);
 public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
 {
     public override int MinInitialHp => hp;
@@ -44,7 +44,7 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
         if (Changing)
         {
             Phase++;
-            int hpNew = (int)Math.Round((Phase == 1 ? 300 : 450) * Math.Max(1f, (float)scaleHp / 250));
+            int hpNew = (int)Math.Round((Phase == 1 ? 400 : 650) * Math.Max(1f, (float)scaleHp / hp));
             await CreatureCmd.SetMaxAndCurrentHp(Creature, hpNew);
             Changing = false; LockView(false);
             if (Debt(5)) await PowerCmd.Apply<StrengthPower>(c, Creature, 2, Creature, null);
@@ -53,6 +53,7 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
                 if (h.MintLoan == 1) await h.Bless(c, 1);
                 if (Phase == 1 && h.MintDebt == 3 && !h.Owner.Creature.IsDead) { await CreatureCmd.Heal(h.Owner.Creature, 25); await h.Bless(c, 3); }
             }
+            if (Phase == 2) await Summon(c);
             Refresh();
         }
         else if (!opening)
@@ -70,7 +71,25 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
     internal string Move => NextMove.Id;
     IEnumerable<HeartLogic> Hearts => Creature.CombatState!.RunState.Players.Select(HeartLogic.Find).OfType<HeartLogic>();
     bool Intel(int n) => Hearts.Any(h => h.MintIntel == n);
-    int Limit => Intel(3) ? 60 : 80;
+    internal static int WhaleLimit(int players, bool seal) =>
+        (seal ? 90 : 120) + Math.Max(0, players - 1) * (seal ? 55 : 75);
+    int chargeLimit, wave;
+    int Limit => chargeLimit;
+    async Task Summon(PlayerChoiceContext c)
+    {
+        // Freeze the threshold for the telegraphed window. A death mid-turn cannot shift it.
+        chargeLimit = WhaleLimit(Creature.CombatState!.RunState.Players.Count(p => !p.Creature.IsDead), Intel(3));
+        charging = true; bonus = false; progress = 0;
+        var states = MoveStateMachine!.States;
+        // The same recovery follows a hit, a contract cancellation or a successful interrupt.
+        var recovery = states[wave % 2 == 0 ? "LAND" : "CHAIN"];
+        ((MoveState)states["WHALE"]).FollowUpState = recovery;
+        ((MoveState)states["BREAK"]).FollowUpState = recovery;
+        ((MoveState)states["LAND"]).FollowUpState = states[wave % 4 == 0 ? "WEAVE" : "CUT"];
+        wave++;
+        if (!loanUsed) { loanUsed = true; foreach (var h in Hearts.Where(x => x.MintLoan == 3)) await h.Bless(c, 3); }
+        GoldChat.Say(Creature, "听见潮声了吗？");
+    }
     int Interval => Intel(2) ? 6 : 4;
     Creature? Zhongli => Creature.CombatState?.RunState.Players
         .Where(p => p.Character is Warden && !p.Creature.IsDead)
@@ -83,7 +102,7 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
         {
             case 0:
                 if (Move == "MISS") return [("MintMiss", null, "")];
-                return [("MintAim", Move == "SHOT" ? Math.Max(0, 18 - aim) : null, Move == "SHOT" ? $"还需造成 {Math.Max(0, 18 - aim)} 点生命伤害。" : "数值表示瞄准期间还需造成的伤害。")];
+                return [("MintAim", Move == "SHOT" ? Math.Max(0, 32 - aim) : null, Move == "SHOT" ? $"还需造成 {Math.Max(0, 32 - aim)} 点生命伤害。" : "数值表示瞄准期间还需造成的伤害。")];
             case 1: return [("MintMedic", null, Move == "HEAL" ? "本次行动将优先救援伤员。" : "")];
             case 2: return Move == "DENT" ? [("MintDent", null, "")] : [("MintMaul", null, Move == "HAMMER" ? $"当前格挡 {Creature.Block} 点。" : "")];
             case 3:
@@ -184,11 +203,11 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
         if (role == 2 && Move == "HAMMER" && target.Block == 0) Switch("DENT");
         if (n > 0)
         {
-            if (role == 0 && Move == "SHOT" && (aim += n) >= 18) Switch("MISS");
+            if (role == 0 && Move == "SHOT" && (aim += n) >= 32) Switch("MISS");
             if (role == 3 && blades > 0)
             {
                 bool valid = card != null ? lastBlade != card : props != ValueProp.Unpowered || lastPulse != pulseId;
-                if (n >= 35) blades = 0; else if (valid) blades--;
+                if (n >= 60) blades = 0; else if (valid) blades--;
                 if (card != null) lastBlade = card; else lastPulse = pulseId;
                 if (blades == 0 && Move == "CLAIM") Switch("EXPOSE");
             }
@@ -231,15 +250,15 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
         void Def(string id, string next) => Add(id, next, new DefendIntent());
         switch (role)
         {
-            case 0: Wait("AIM", "SHOT"); Hit("SHOT", "LOAD", 24); Wait("MISS", "LOAD"); Def("LOAD", "AIM"); break;
-            case 1: Def("COVER", "HEAL"); Wait("HEAL", "WATER"); Hit("WATER", "COVER", 12); break;
-            case 2: Hit("SWEEP", "LIFT", 14); Def("LIFT", "HAMMER"); Hit("HAMMER", "SWEEP", 30); Hit("DENT", "SWEEP", 12); break;
-            case 3: Hit("IGNITE", "HIDE", 14); Def("HIDE", "CLAIM"); Add("CLAIM", "SLASH", new MultiAttackIntent(10, () => 1 + blades)); Wait("EXPOSE", "SLASH"); Hit("SLASH", "IGNITE", 24); break;
+            case 0: Wait("AIM", "SHOT"); Hit("SHOT", "LOAD", 31); Wait("MISS", "LOAD"); Def("LOAD", "AIM"); break;
+            case 1: Def("COVER", "HEAL"); Wait("HEAL", "WATER"); Hit("WATER", "COVER", 18); break;
+            case 2: Hit("SWEEP", "LIFT", 19); Def("LIFT", "HAMMER"); Hit("HAMMER", "SWEEP", 40); Hit("DENT", "SWEEP", 16); break;
+            case 3: Hit("IGNITE", "HIDE", 22); Def("HIDE", "CLAIM"); Add("CLAIM", "SLASH", new MultiAttackIntent(12, () => 1 + blades)); Wait("EXPOSE", "SLASH"); Hit("SLASH", "IGNITE", 32); break;
             default:
-                Add("TWIN", "FLASH", new FlowIntent(8, 2, () => mark)); Add("FLASH", "VEIL", new SingleAttackIntent(() => 18 + mark));
-                Def("VEIL", "SURGE"); Add("SURGE", "BURST", new FlowIntent(7, 4, () => mark)); Add("BURST", "TWIN", new SingleAttackIntent(() => 25 + 5 * mark));
-                Wait("MASK", "EDGE"); Hit("EDGE", "RUSH", 12, 2); Hit("RUSH", "LOCK", 8, 4); Def("LOCK", "BOLT"); Add("BOLT", "PIERCE", new SingleAttackIntent(() => 24 + 4 * mark)); Hit("PIERCE", "EDGE", 38);
-                Wait("ARMOR", "LAND"); Hit("LAND", "WEAVE", 26); Hit("WEAVE", "CUT", 8, 4); Hit("CUT", "CALL", 36); Wait("CALL", "WHALE"); Hit("WHALE", "CHAIN", 80); Wait("BREAK", "CHAIN"); Hit("CHAIN", "NIGHT", 10, 3); Hit("NIGHT", "LAND", 42); break;
+                Add("TWIN", "FLASH", new FlowIntent(10, 2, () => mark)); Add("FLASH", "VEIL", new SingleAttackIntent(() => 22 + mark));
+                Def("VEIL", "SURGE"); Add("SURGE", "BURST", new FlowIntent(8, 4, () => mark)); Add("BURST", "TWIN", new SingleAttackIntent(() => 30 + 5 * mark));
+                Wait("MASK", "EDGE"); Hit("EDGE", "RUSH", 14, 2); Hit("RUSH", "LOCK", 9, 4); Def("LOCK", "BOLT"); Add("BOLT", "PIERCE", new SingleAttackIntent(() => 24 + 4 * mark)); Hit("PIERCE", "EDGE", 42);
+                Wait("ARMOR", "WHALE"); Hit("LAND", "WEAVE", 32); Hit("WEAVE", "CALL", 9, 4); Hit("CUT", "CALL", 40); Wait("CALL", "WHALE"); Hit("WHALE", "LAND", 80); Wait("BREAK", "LAND"); Hit("CHAIN", "NIGHT", 12, 3); Hit("NIGHT", "CALL", 46); break;
         }
         return new(list, list[0]);
     }
@@ -290,47 +309,45 @@ public abstract class GoldFoe(int role, int hp) : ModMonsterTemplate
         switch (id)
         {
             case "AIM": aim = 0; break;
-            case "SHOT": await Hit(24); break;
-            case "LOAD": case "LIFT": await Block(id == "LOAD" ? 10 : 12); break;
+            case "SHOT": await Hit(31); break;
+            case "LOAD": case "LIFT": await Block(id == "LOAD" ? 18 : 26); break;
             case "COVER":
             case "HEAL":
                 var ally = Creature.CombatState!.HittableEnemies.Where(t => t != Creature).OrderByDescending(t => t.MaxHp - t.CurrentHp).FirstOrDefault();
                 await Cast(id, ally ?? Creature);
-                if (ally != null) { if (id == "HEAL") await CreatureCmd.Heal(ally, 18); else await CreatureCmd.GainBlock(ally, 12, ValueProp.Move, null); }
-                else await Block(8); break;
-            case "WATER": case "DENT": await Hit(12); break;
-            case "SWEEP": await Hit(14); break;
-            case "HAMMER": await Hit(30); break;
-            case "IGNITE": await Hit(14); blades = 3; break;
-            case "HIDE": await Block(12); break;
-            case "CLAIM": if (blades > 0) await Hit(10, 1 + blades); else await Power<VulnerablePower>(Creature, 1); blades = 0; break;
+                if (ally != null) { if (id == "HEAL") await CreatureCmd.Heal(ally, 30); else await CreatureCmd.GainBlock(ally, 24, ValueProp.Move, null); }
+                else await Block(16); break;
+            case "WATER": await Hit(18); break;
+            case "DENT": await Hit(16); break;
+            case "SWEEP": await Hit(19); break;
+            case "HAMMER": await Hit(40); break;
+            case "IGNITE": await Hit(22); blades = 3; break;
+            case "HIDE": await Block(30); break;
+            case "CLAIM": if (blades > 0) await Hit(12, 1 + blades); else await Power<VulnerablePower>(Creature, 1); blades = 0; break;
             case "EXPOSE": await Power<VulnerablePower>(Creature, 1); break;
-            case "SLASH": await Hit(24); if (!Creature.IsDead) await Power<StrengthPower>(Creature, 2); break;
-            case "TWIN": await Hit(8 + mark, 2); break;
-            case "FLASH": await Hit(18 + mark); break;
-            case "VEIL": await Block(25); await Power<StrengthPower>(Creature, 2); break;
-            case "SURGE": await Hit(7 + mark, 4); break;
-            case "BURST": await Hit(25 + 5 * mark); mark = 0; break;
-            case "EDGE": await Hit(12, 2); break;
-            case "RUSH": await Hit(8, 4); break;
-            case "LOCK": await Block(30); mark = Math.Min(6, mark + 2); break;
+            case "SLASH": await Hit(32); if (!Creature.IsDead) await Power<StrengthPower>(Creature, 2); break;
+            case "TWIN": await Hit(10 + mark, 2); break;
+            case "FLASH": await Hit(22 + mark); break;
+            case "VEIL": await Block(38); await Power<StrengthPower>(Creature, 2); break;
+            case "SURGE": await Hit(8 + mark, 4); break;
+            case "BURST": await Hit(30 + 5 * mark); mark = 0; break;
+            case "EDGE": await Hit(14, 2); break;
+            case "RUSH": await Hit(9, 4); break;
+            case "LOCK": await Block(45); mark = Math.Min(6, mark + 2); break;
             case "BOLT": await Hit(24 + 4 * mark); mark = cards = 0; break;
-            case "PIERCE": await Hit(38); if (!Changing && Phase == before) foreach (var t in targets.Where(t => !t.IsDead)) await Power<WeakPower>(t, 2); break;
-            case "LAND": await Hit(26); if (!Creature.IsDead) await Block(20); break;
-            case "WEAVE": await Hit(8, 4); break;
-            case "CUT": await Hit(36); break;
-            case "CALL":
-                charging = true; bonus = false; progress = 0;
-                if (!loanUsed) { loanUsed = true; foreach (var h in Hearts.Where(x => x.MintLoan == 3)) await h.Bless(c, 3); }
-                GoldChat.Say(Creature, "听见潮声了吗？"); break;
+            case "PIERCE": await Hit(42); if (!Changing && Phase == before) foreach (var t in targets.Where(t => !t.IsDead)) await Power<WeakPower>(t, 2); break;
+            case "LAND": await Hit(32); if (!Creature.IsDead) await Block(32); break;
+            case "WEAVE": await Hit(9, 4); break;
+            case "CUT": await Hit(40); break;
+            case "CALL": await Summon(c); break;
             case "WHALE":
                 charging = false;
                 if (!certificate && (Intel(4) || Debt(4))) { certificate = true; await Cast("BREAK", focus); await Power<VulnerablePower>(Creature, 2); GoldChat.Say(Zhongli, "依约，此招作罢。"); }
                 else { Refresh(); await Hit(80); }
                 break;
             case "BREAK": await Power<VulnerablePower>(Creature, 2); break;
-            case "CHAIN": await Hit(10, 3); break;
-            case "NIGHT": await Hit(42); if (!Creature.IsDead) await Power<StrengthPower>(Creature, 2); break;
+            case "CHAIN": await Hit(12, 3); break;
+            case "NIGHT": await Hit(46); if (!Creature.IsDead) await Power<StrengthPower>(Creature, 2); break;
         }
         Refresh();
     }
