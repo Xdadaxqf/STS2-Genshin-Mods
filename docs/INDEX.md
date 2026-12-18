@@ -32,6 +32,7 @@
 | [ONBOARDING.md](ONBOARDING.md) | **快速接手开发指南**：按改动类型查源文件与命令、常见踩坑与排查速查 | 新增常见排错经验或修改工作流时 |
 | [REVIEWS.md](REVIEWS.md) | **审查记录**：审查维度、历史审查结论、问题追踪与审查模板 | 每次代码审查、版本合入或专项审计时 |
 | [DEFECTS.md](DEFECTS.md) | **缺陷与风险记录**：分级标准、当前开放缺陷/漂移/环境缺口清单与关闭记录 | 发现新 Bug、文档漂移或修复关闭时 |
+| [UPDATER_DESIGN.md](UPDATER_DESIGN.md) | **自动更新系统架构设计**：`GenshinUpdater` 强制门禁 Mod、`lighthouse` 中转缓存服务与发版协议 | 更新协议、服务端或发版流程变更时 |
 
 ### 2.2 仓库原有专项文档（引用与说明）
 

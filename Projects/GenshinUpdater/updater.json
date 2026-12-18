@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "manifest_url": "https://sts2.zcsb.ltd/manifest.json",
+  "fallback_manifest_url": "https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/latest/download/manifest.json",
+  "steam_app_id": "2868840",
+  "manifest_timeout_seconds": 15,
+  "request_timeout_seconds": 600
+}

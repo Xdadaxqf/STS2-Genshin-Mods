@@ -13,7 +13,7 @@
 | **当前分支与基线** | `main` 跟踪并已同步至 `origin/main`（包含文档体系 + `DEF-001`~`DEF-004` 修复加固） |
 | **GeoMod（钟离）版本** | `0.10.8`（`GeoMod.csproj`、`GeoMod.json`、`README.md`、`AGENTS.md` 已全部对齐） |
 | **RaidenMod（雷电影）版本** | `0.7.1`（`RaidenMod.csproj`、`RaidenMod.json`、`Projects/RaidenMod/README.md`、`README.md` 已全部对齐） |
-| **本机工具状态** | ✅ `git 2.56.1`（已配置 `manager` 推送正常）、`node v24.21.0`、PS 5.1 ｜ ❌ 缺 `.NET 9 SDK`（仅 8.0.425）、`pwsh`、`ffmpeg`、游戏/RitsuLib 目录 |
+| **本机工具状态** | ✅ `git 2.56.1`、`node v24.21.0`、`.NET 9.0.321`、PS 5.1、Steam 游戏（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuDir` 均已就绪 ｜ ❌ 缺 `pwsh`、`ffmpeg` |
 | **工作区状态** | 干净，与 `origin/main` 同步 |
 
 ---
@@ -48,6 +48,17 @@
 ---
 
 ## 5. 交接日志（Handover Log）
+
+### 2026-12-18（续 2）— 自动更新体系落地与 `lighthouse` 中转上线
+- **完成项**：
+  - 本机补齐 `.NET SDK 9.0.321`，定位 Steam 游戏目录（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuLib`（`E:\Steam\steamapps\workshop\content\2868840\3747602295`）。
+  - 编写设计文档 `docs/UPDATER_DESIGN.md`，并通过 Qoder Cn CLI（`DeepSeek-Flash`）并行实现：
+    - 客户端强制更新门禁 Mod `Projects/GenshinUpdater/`（修复 `Godot.HttpClient`/`Godot.FileAccess` 命名冲突后，真机 `.NET 9` 编译 0 警告 0 错误）；
+    - `lighthouse` 零依赖 Node.js 22 中转同步服务 `Tools/UpdaterServer/`（9 项自动化单测全过）；
+    - 一键发版脚本 `Tools/Release/publish.ps1`（PS 5.1 AST 0 语法错误）。
+  - 顺带完成 `GeoMod`（`GeoTest=False/True`）与 `RaidenMod` 的真机 `.NET 9` 编译验证（全部 0 警告 0 错误）。
+  - 已将 `Tools/UpdaterServer/` 部署至 `lighthouse:/opt/sts2-updater`，`sts2-updater.service` 运行中（`active`），Caddy 已添加 `sts2.zcsb.ltd` 反代并校验重载。
+- **下一步**：添加 `sts2.zcsb.ltd` DNS A 记录；提交推送新代码；打首个 Beta Release 并在本机 Steam 游戏完成端到端自动更新实测。
 
 ### 2026-12-18（续）— 关键问题修复与加固（`DEF-001` ~ `DEF-004`）
 - **完成项**：

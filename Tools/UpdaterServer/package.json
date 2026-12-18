@@ -1,0 +1,16 @@
+{
+  "name": "genshin-updater-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency Node.js relay for GenshinUpdater: caches GitHub Release assets and serves manifest/assets over HTTPS behind Caddy.",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "sync": "node sync.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}
