@@ -10,11 +10,11 @@
 |---|---|
 | **本地工作区** | `f:\S2mod\repo` |
 | **远端仓库** | `https://github.com/Xdadaxqf/STS2-Genshin-Mods.git`（`origin`） |
-| **当前分支与基线** | `main` 跟踪 `origin/main` @ `dd34421`（旧标签 `characters-01` @ `a9d064a`） |
-| **GeoMod（钟离）版本** | `0.10.8`（`GeoMod.csproj` & `GeoMod.json` 一致；`AGENTS.md` 停在 `0.10.7`） |
-| **RaidenMod（雷电影）版本** | `0.7.1`（`RaidenMod.csproj` & `RaidenMod.json` 一致；`Projects/RaidenMod/README.md` 停在 `0.7.0`） |
-| **本机工具状态** | ✅ `git 2.56.1`、`node v24.21.0`、PS 5.1 ｜ ❌ 缺 `.NET 9 SDK`（仅 8.0.425）、`pwsh`、`ffmpeg`、游戏/RitsuLib 目录 |
-| **未提交改动** | 新增 `docs/` 文档体系（原有代码、`README.md`、`AGENTS.md` 未改动） |
+| **当前分支与基线** | `main` 领先 `origin/main`（`dd34421`）2 个本地提交（文档体系 + 关键问题加固），待配置 GitHub 推送凭据后 `git push` |
+| **GeoMod（钟离）版本** | `0.10.8`（`GeoMod.csproj`、`GeoMod.json`、`README.md`、`AGENTS.md` 已全部对齐） |
+| **RaidenMod（雷电影）版本** | `0.7.1`（`RaidenMod.csproj`、`RaidenMod.json`、`Projects/RaidenMod/README.md`、`README.md` 已全部对齐） |
+| **本机工具状态** | ✅ `git 2.56.1`、`node v24.21.0`、PS 5.1 ｜ ❌ 缺 `.NET 9 SDK`（仅 8.0.425）、`pwsh`、`ffmpeg`、游戏/RitsuLib 目录、GitHub 推送凭据 |
+| **工作区状态** | 所有改动已规范提交至本地 `main` |
 
 ---
 
@@ -31,11 +31,8 @@
 
 | 优先级 | 任务 | 关联文档/缺陷 | 建议执行环境 |
 |---|---|---|---|
-| **P1** | 决定是否将本次新增的 `docs/` 提交并推送到 `origin/main` | 本文档 | 本机即可 |
-| **P1** | 对齐版本号与文档漂移：更新根 `README.md`（恢复双模组入口）、更新 `AGENTS.md` 至 `0.10.8`、更新 `Projects/RaidenMod/README.md` 至 `0.7.1` | [DEF-001](DEFECTS.md#def-001) | 本机即可 |
-| **P1** | 修复 `build.ps1` 的 `Tools/dotnet` 存在性判断，并为外部开发机提供语音切片跳过/降级机制 | [DEF-002](DEFECTS.md#def-002) | 本机改 + 活机验 |
-| **P2** | 为两处 `StoryArt.cs` 补齐 `art.Size <= 0` 防护与 `Resized` 防重复订阅 | [DEF-003](DEFECTS.md#def-003) | 本机改 + 活机验 |
-| **P2** | 统一 `GeoMod.csproj` 中测试/预览文件的排除策略 | [DEF-004](DEFECTS.md#def-004) | 活机编译验证 |
+| **P1** | 配置 GitHub 推送凭据（或切换 `origin` 为自己的仓库）并执行 `git push -u origin main` | 本看板 | 本机即可 |
+| **P1** | 在含 `.NET 9 SDK` 与游戏依赖的活机上验证 `DEF-002`/`DEF-003`/`DEF-004` 修复（`GeoTest=True/False` 编译、`build.ps1 -SkipAudio` 与事件缩放） | [DEF-002](DEFECTS.md#def-002) ~ [DEF-004](DEFECTS.md#def-004) | 活机编译测试 |
 | **P3** | 安排实机验收走查（新宿→黄金屋完整手打、三阶段蓝鲸、0.10.8/0.7.1 宽幅事件与手势、联机火堆） | [DEF-006](DEFECTS.md#def-006) / [PROGRESS.md](PROGRESS.md) | 活机实机 |
 
 ---
@@ -52,6 +49,15 @@
 ---
 
 ## 5. 交接日志（Handover Log）
+
+### 2026-12-18（续）— 关键问题修复与加固（`DEF-001` ~ `DEF-004`）
+- **完成项**：
+  - `docs/` 文档体系已提交（`1ea2597`）；因本机缺少 `Xdadaxqf/STS2-Genshin-Mods` 推送凭据，推送留待用户认证后执行。
+  - 修复并关闭 `DEF-001`：根 `README.md`、`AGENTS.md`、`Projects/RaidenMod/README.md` 全部对齐至 `GeoMod 0.10.8` / `RaidenMod 0.7.1`。
+  - 修复 `DEF-002`：`build.ps1` 恢复 `Tools/dotnet` 存在性检查并新增 `-SkipAudio` 与 `-RitsuDir` 参数。
+  - 修复 `DEF-003`：双模组 `StoryArt.cs` 补齐 `size <= 0` 防护与 `ConditionalWeakTable` 防重复订阅。
+  - 修复 `DEF-004`：`GeoMod.csproj` 统一将全部 9 个测试/预览文件纳入 `GeoTest != True` 排除列表。
+- **下一步**：执行 `git push -u origin main`，并在活机（`.NET 9` + 游戏目录）完成编译与实机验证后关闭 `DEF-002` ~ `DEF-004`。
 
 ### 2026-12-18 — 仓库同步、全仓审计与文档体系初始化
 - **基线**：`origin/main` @ `dd34421`（从原 `characters-01` 解压目录初始化 Git 并同步至远端最新）。

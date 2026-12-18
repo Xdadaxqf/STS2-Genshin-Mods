@@ -1,13 +1,13 @@
 # 多 AI 协作公共说明（GeoMod / 钟离 Mod）
 
-> 本文件是所有 AI 助手（Codex、DeepSeek Harness、Claude、Gemini 等）的共同入口。开始修改、构建或部署前请先读完；交接时请更新“当前状态”和“同步状态”。最后更新：2026-12-18（Asia/Shanghai）。
+> 本文件是所有 AI 助手（Codex、DeepSeek Harness、Claude、Gemini 等）的共同入口。开始修改、构建或部署前请先读完；交接时请更新“当前状态”和“同步状态”。项目全量文档体系（索引、架构、进展、流程、审查与缺陷）见 [docs/INDEX.md](docs/INDEX.md)。最后更新：2026-12-18（Asia/Shanghai）。
 
 ## 1. 唯一事实来源与目录
 
 - **活项目根目录（在这里改代码）**：`F:\GPT\STS2-Modding`
 - **C# 源码**：`F:\GPT\STS2-Modding\Projects\GeoMod`
 - **构建产物（不直接手改）**：`F:\GPT\STS2-Modding\Output\GeoMod`
-- **当前发布压缩包**：`F:\GPT\STS2-Modding\Output\GeoMod-0.10.7.zip`（包内顶层目录为 `GeoMod/`）
+- **当前发布压缩包**：`F:\GPT\STS2-Modding\Output\GeoMod-0.10.8.zip`（包内顶层目录为 `GeoMod/`；上一已部署校验归档为 `GeoMod-0.10.7.zip`）
 - **实际安装目录**：`F:\SteamLibrary\steamapps\common\Slay the Spire 2\mods\GeoMod`
 - **游戏本体**：`F:\SteamLibrary\steamapps\common\Slay the Spire 2`
 - **RitsuLib 依赖**：`F:\SteamLibrary\steamapps\workshop\content\2868840\3747602295`（本机为 0.6.23；构建引用 0.114.0 ABI 兼容层）
@@ -22,7 +22,8 @@
 
 ## 2. 当前状态（2026-12-18）
 
-- 当前版本：**0.10.7**。`Projects\GeoMod\GeoMod.csproj` 的 `<Version>` 与 `GeoMod.json` 的 `version` 必须一致。
+- 当前版本：**0.10.8**（RaidenMod 同步为 **0.7.1**）。`Projects\GeoMod\GeoMod.csproj` 的 `<Version>` 与 `GeoMod.json` 的 `version` 必须一致。
+- **0.10.8** 新增 `EventArt/*.png`（6 张宽幅事件背景：`Bell`、`Dial`、`Kiln`、`Ledger`、`MintVault`、`NorthBank`）、`StoryArt.cs`（`NEventLayout.SetEvent` 全出血适配补丁）及 `EventPreview.cs` 预览入口；`Tests/check.cjs` 已纳入 6 张宽幅事件背景尺寸与唯一性校验。尚待实机验证不同分辨率窗口缩放与 5 选项排版。
 - **0.10.7** 黄金屋五名敌人新增待机呼吸、衣摆、受击、蓄力、近战位移、施法及逐段攻击特效。EnemyScore.cs 处理时间，EnemyPoses.cs 处理六张动作图集与脚底锚点，EnemyEffects.cs 绘制特效。公子第一阶段 FLASH 和 SURGE 用 GoldArt/lance.png 的凝固态细长双头枪，RiverSpear.cs 仅在挥动路径添加短水线与飞沫。用户明确要求避免粗大水流覆盖枪体。保留原鲸鱼和转阶段机制。
 - 0.10.7 已完成 Tests/check.cjs、五名敌人36个行动取样与回位、test095 含五条悟的 [Mint] PASS、预览渲染1097帧及正式安装包校验。日志关键行保存在 work/changes-0.10.7/Tests/verified.txt。安装前备份 backup-20261218082252286。预览入口用 ENEMY_RENDER=1、GEO_RENDER 和 ENCODE_PATH。未完整手打或实机联机，下一步关注多目标时的特效位置和连击节拍。无界面测试有缺少动画节点与退出资源警告。
 - **0.10.6** 移除黄金屋敌人头顶自定义标签。GoldFoe.States 与 Meter.BadgeRow 提供13个状态图标和实时悬停信息，minticons.cjs 生成图标和文本。转阶段独立显示无敌图标，保持不可选中。战斗台词使用原版 NSpeechBubbleVfx，邀请投票继续用选择窗口。

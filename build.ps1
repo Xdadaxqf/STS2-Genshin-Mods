@@ -1,16 +1,30 @@
-param([switch]$Deploy,[switch]$TestBuild,[string]$GameDir='F:\SteamLibrary\steamapps\common\Slay the Spire 2')
+param(
+ [switch]$Deploy,
+ [switch]$TestBuild,
+ [switch]$SkipAudio,
+ [string]$GameDir='F:\SteamLibrary\steamapps\common\Slay the Spire 2',
+ [string]$RitsuDir=''
+)
 $ErrorActionPreference='Stop'
-$env:DOTNET_ROOT="$PSScriptRoot\Tools\dotnet"
-$env:Path="$env:DOTNET_ROOT;$env:Path"
+if(Test-Path "$PSScriptRoot/Tools/dotnet/dotnet.exe"){
+ $env:DOTNET_ROOT="$PSScriptRoot\Tools\dotnet"
+ $env:Path="$env:DOTNET_ROOT;$env:Path"
+}
 Push-Location "$PSScriptRoot\Projects\GeoMod"
 try{
  ./atlas.ps1
- ./extract.ps1
+ if(-not $SkipAudio){
+  ./extract.ps1
+ }else{
+  Write-Host '[GeoMod] Skipping voice extraction (-SkipAudio)'
+ }
  node generate.cjs
  if($LASTEXITCODE){throw 'content generation failed'}
  node ../../Tests/check.cjs
  if($LASTEXITCODE){throw 'catalog validation failed'}
- dotnet build -c Release "-p:GeoTest=$TestBuild" "-p:GameDir=$GameDir" -v:q
+ $buildArgs=@('build','-c','Release',"-p:GeoTest=$TestBuild","-p:GameDir=$GameDir",'-v:q')
+ if($RitsuDir){$buildArgs+="-p:RitsuDir=$RitsuDir"}
+ & dotnet @buildArgs
  if($LASTEXITCODE){throw 'build failed'}
  $out="$PSScriptRoot\Output\GeoMod"
  New-Item -ItemType Directory -Force $out | Out-Null
@@ -28,8 +42,3 @@ try{
   Copy-Item "$out\GeoMod.*" $dest -Force
  }
 }finally{Pop-Location}
-
-
-
-
-

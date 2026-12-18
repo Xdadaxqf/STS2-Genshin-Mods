@@ -37,9 +37,9 @@
 
 | 文件 | 内容说明 | 当前状态备注 |
 |---|---|---|
-| [../AGENTS.md](../AGENTS.md) | 活机 `F:\GPT\STS2-Modding` 下的多 AI 协作说明、实机命令与 GeoMod 约束 | 版本停留在 GeoMod `0.10.7`，需与 `0.10.8` 同步（见 `DEF-001`） |
-| [../README.md](../README.md) | 当前仓库根目录说明（目前为 GeoMod 视角） | 停留在 `0.9.1`/`0.9.6`，缺失 RaidenMod 入口（见 `DEF-001`） |
-| [../Projects/RaidenMod/README.md](../Projects/RaidenMod/README.md) | 雷电影模组安装、机制与版本变更说明 | 标题停留在 `0.7.0`，实际代码为 `0.7.1`（见 `DEF-001`） |
+| [../AGENTS.md](../AGENTS.md) | 活机 `F:\GPT\STS2-Modding` 下的多 AI 协作说明、实机命令与 GeoMod 约束 | 已对齐至 GeoMod `0.10.8` 并链接本索引 |
+| [../README.md](../README.md) | 仓库根目录总览（双模组入口、安装与开发概览） | 已对齐至 GeoMod `0.10.8` / RaidenMod `0.7.1` |
+| [../Projects/RaidenMod/README.md](../Projects/RaidenMod/README.md) | 雷电影模组安装、机制与版本变更说明 | 已对齐至 `0.7.1` |
 | [../Design/Balance.md](../Design/Balance.md) | 岩庭（钟离）数值核对与竞品模组抽样参考 | 参考基线文档 |
 | [../Design/联动测试.md](../Design/联动测试.md) | 钟离单人结算、组合数值判断与 `sweep.csv` 复核口径 | 历史测试口径说明 |
 | [../Projects/RaidenMod/升级调整.md](../Projects/RaidenMod/升级调整.md) | 雷电影 0.6.3 资源升级调整表（受 `check.cjs` 校验） | 数据契约文档，改动需同步校验 |

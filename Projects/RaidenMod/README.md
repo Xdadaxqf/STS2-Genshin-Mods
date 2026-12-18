@@ -1,4 +1,4 @@
-# 一心净土 · 雷电影 0.7.0
+# 一心净土 · 雷电影 0.7.1
 
 流派扩展版，针对《杀戮尖塔 2》v0.115.0 和 STS2-RitsuLib 0.6.23 编译。推荐首次使用时单人开新局，保留原存档备份。
 
@@ -6,6 +6,9 @@
 退出游戏后，将安装压缩包内的 RaidenMod 文件夹解压至游戏目录下的 mods 文件夹。保留已安装的 STS2-RitsuLib。启动后在模组列表启用依赖和一心净土。不要将源码压缩包放进 mods。无需替换 GeoMod。
 
 清单应位于 mods/RaidenMod/RaidenMod.json，另有 RaidenMod.dll 和 RaidenMod.pck。移除模组前请先结束使用雷电影的对局，避免缺失模型。
+
+## 0.7.1 事件插画与多人手势
+新增 4 张宽幅事件插画（`EventArt/Statue.png`、`Puppet.png`、`Sweet.png`、`Spring.png`）及 `StoryArt.cs` 全出血适配补丁；新增 `Hands.png`、`hands.cjs` 与角色四种手势贴图（`ArmPoint`/`ArmRock`/`ArmPaper`/`ArmScissors`），并纳入 `check.cjs` 自动校验。实机缩放与多人手势显示仍待验证。
 
 ## 0.7.0 卡牌文本修复
 移除9张牌正文末尾重复的消耗提示。游戏自动渲染关键词，离线图鉴保留提示。
