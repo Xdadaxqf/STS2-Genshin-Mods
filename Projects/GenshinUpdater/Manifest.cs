@@ -45,8 +45,9 @@ internal sealed class UpdaterManifest
                 foreach (var file in mod.Files)
                 {
                     if (file == null) throw new UpdaterException($"{mod.Id} 包含空的文件条目");
-                    var relativePath = ManifestRules.NormalizeRelativePath(file.Path);
-                    if (relativePath == null) throw new UpdaterException($"{mod.Id} 的文件路径无效：{file.Path}");
+                    var rawPath = string.IsNullOrWhiteSpace(file.Path) ? file.FileName : file.Path;
+                    var relativePath = ManifestRules.NormalizeRelativePath(rawPath);
+                    if (relativePath == null) throw new UpdaterException($"{mod.Id} 的文件路径无效：{rawPath}");
                     file.Path = relativePath;
                     if (!seenPaths.Add(relativePath)) throw new UpdaterException($"{mod.Id} 包含重复的文件路径：{relativePath}");
                     if (!ManifestRules.IsSafeFileName(file.AssetName)) throw new UpdaterException($"{mod.Id} 的文件资产名无效：{file.AssetName}");
@@ -129,6 +130,9 @@ internal sealed class ManifestFile
 {
     [JsonPropertyName("path")]
     public string Path { get; set; } = "";
+
+    [JsonPropertyName("file_name")]
+    public string FileName { get; set; } = "";
 
     [JsonPropertyName("asset_name")]
     public string AssetName { get; set; } = "";

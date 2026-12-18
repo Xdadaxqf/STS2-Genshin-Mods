@@ -142,6 +142,9 @@ function buildCosSignedManifest(manifest, { config, cosClient }) {
     if (Array.isArray(mod.files)) {
       for (const file of mod.files) {
         if (!file || typeof file !== 'object' || typeof file.asset_name !== 'string') continue;
+        if (!file.path && typeof file.file_name === 'string' && file.file_name) {
+          file.path = file.file_name;
+        }
         const key = prefix ? `${prefix}/${tag}/${file.asset_name}` : `${tag}/${file.asset_name}`;
         file.url = cosClient.signUrl({ method: 'GET', key, expiresSeconds });
         file.fallback_url = `${base}/assets/${tag}/${file.asset_name}`;
