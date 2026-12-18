@@ -32,6 +32,10 @@ public sealed class Pillar15():GeoCard(2,2,CardType.Skill,CardRarity.Rare,Target
 [RegisterCard(typeof(Strata))]
 public sealed class Pillar16():GeoCard(2,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Pillar","auto1/2");
 [RegisterCard(typeof(Strata))]
+public sealed class Pillar17():GeoCard(3,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Pillar","chorus1 pillar3");
+[RegisterCard(typeof(Strata))]
+public sealed class Pillar18():GeoCard(0,0,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Pillar","pillar1 xpulse0/1") { protected override bool HasEnergyCostX=>true; }
+[RegisterCard(typeof(Strata))]
 public sealed class Jade01():GeoCard(1,1,CardType.Skill,CardRarity.Common,TargetType.Self,"Jade","jade15/20");
 [RegisterCard(typeof(Strata))]
 public sealed class Jade02():GeoCard(1,1,CardType.Skill,CardRarity.Common,TargetType.Self,"Jade","block12/16 jade6");
@@ -72,7 +76,7 @@ public sealed class Star03():GeoCard(1,1,CardType.Attack,CardRarity.Common,Targe
 [RegisterCard(typeof(Strata))]
 public sealed class Star04():GeoCard(2,2,CardType.Attack,CardRarity.Uncommon,TargetType.AllEnemies,"Star","fallen25/35");
 [RegisterCard(typeof(Strata))]
-public sealed class Star05():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Star","block12/16 gather1");
+public sealed class Star05():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Star","block12/16 gather1 battery2/3");
 [RegisterCard(typeof(Strata))]
 public sealed class Star06():GeoCard(0,0,CardType.Attack,CardRarity.Uncommon,TargetType.AnyEnemy,"Star","hit6/10 charge2 exhaust");
 [RegisterCard(typeof(Strata))]
@@ -80,17 +84,17 @@ public sealed class Star07():GeoCard(2,2,CardType.Skill,CardRarity.Uncommon,Targ
 [RegisterCard(typeof(Strata))]
 public sealed class Star08():GeoCard(2,1,CardType.Skill,CardRarity.Uncommon,TargetType.AnyEnemy,"Star","stun1 exhaust");
 [RegisterCard(typeof(Strata))]
-public sealed class Star09():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Star","charge4/6 draw3 exhaust");
+public sealed class Star09():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Star","charge4/6 draw3/5");
 [RegisterCard(typeof(Strata))]
-public sealed class Star10():GeoCard(2,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Star","cost7/6");
+public sealed class Star10():GeoCard(2,1,CardType.Power,CardRarity.Rare,TargetType.Self,"Star","cost10");
 [RegisterCard(typeof(Strata))]
-public sealed class Star11():GeoCard(3,2,CardType.Skill,CardRarity.Rare,TargetType.Self,"Star","charge20 flare1 exhaust");
+public sealed class Star11():GeoCard(3,2,CardType.Skill,CardRarity.Rare,TargetType.Self,"Star","charge20 flare1 impact50 exhaust");
 [RegisterCard(typeof(Strata))]
 public sealed class Star12():GeoCard(3,3,CardType.Power,CardRarity.Rare,TargetType.Self,"Star","climb15/25");
 [RegisterCard(typeof(Strata))]
-public sealed class Star13():GeoCard(2,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Star","income4/6");
+public sealed class Star13():GeoCard(1,1,CardType.Power,CardRarity.Uncommon,TargetType.Self,"Star","income4/6");
 [RegisterCard(typeof(Strata))]
-public sealed class Star14():GeoCard(2,2,CardType.Attack,CardRarity.Rare,TargetType.AllEnemies,"Star","aoe25/35 charge10 exhaust");
+public sealed class Star14():GeoCard(2,2,CardType.Attack,CardRarity.Rare,TargetType.AllEnemies,"Star","aoe25/35 charge15");
 [RegisterCard(typeof(Strata))]
 public sealed class Spear01():GeoCard(1,1,CardType.Attack,CardRarity.Common,TargetType.AnyEnemy,"Spear","hit4/5 times3");
 [RegisterCard(typeof(Strata))]
@@ -124,7 +128,7 @@ public sealed class Spear15():GeoCard(2,2,CardType.Power,CardRarity.Rare,TargetT
 [RegisterCard(typeof(Strata))]
 public sealed class Pact01():GeoCard(0,0,CardType.Skill,CardRarity.Common,TargetType.Self,"Pact","draw3/4 pact4 exhaust");
 [RegisterCard(typeof(Strata))]
-public sealed class Pact02():GeoCard(1,1,CardType.Attack,CardRarity.Common,TargetType.AnyEnemy,"Pact","hit15/22 pact3");
+public sealed class Pact02():GeoCard(1,1,CardType.Attack,CardRarity.Common,TargetType.AnyEnemy,"Pact","hit15/22 assault2");
 [RegisterCard(typeof(Strata))]
 public sealed class Pact03():GeoCard(0,0,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Pact","gold30/50 exhaust");
 [RegisterCard(typeof(Strata))]
@@ -132,7 +136,7 @@ public sealed class Pact04():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,Targ
 [RegisterCard(typeof(Strata))]
 public sealed class Pact05():GeoCard(1,1,CardType.Attack,CardRarity.Uncommon,TargetType.AnyEnemy,"Pact","hit12/16 punish15/20");
 [RegisterCard(typeof(Strata))]
-public sealed class Pact06():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Pact","jade18/25 pact3");
+public sealed class Pact06():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Pact","jade18/25 balance1");
 [RegisterCard(typeof(Strata))]
 public sealed class Pact07():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Pact","draw3/4 gold5 exhaust");
 [RegisterCard(typeof(Strata))]
@@ -140,9 +144,9 @@ public sealed class Pact08():GeoCard(2,2,CardType.Power,CardRarity.Rare,TargetTy
 [RegisterCard(typeof(Strata))]
 public sealed class Pact09():GeoCard(3,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Pact","patron1");
 [RegisterCard(typeof(Strata))]
-public sealed class Pact10():GeoCard(2,1,CardType.Skill,CardRarity.Rare,TargetType.Self,"Pact","convert1 exhaust");
+public sealed class Pact10():GeoCard(2,1,CardType.Skill,CardRarity.Rare,TargetType.Self,"Pact","convert1");
 [RegisterCard(typeof(Strata))]
-public sealed class Pact11():GeoCard(2,2,CardType.Attack,CardRarity.Rare,TargetType.AnyEnemy,"Pact","hit30/45 punish30 pact5");
+public sealed class Pact11():GeoCard(2,2,CardType.Attack,CardRarity.Rare,TargetType.AnyEnemy,"Pact","hit30/45 punish30 commerce1");
 [RegisterCard(typeof(Strata))]
 public sealed class Link01():GeoCard(1,1,CardType.Skill,CardRarity.Common,TargetType.Self,"Link","draw3/4");
 [RegisterCard(typeof(Strata))]
@@ -156,13 +160,13 @@ public sealed class Link05():GeoCard(2,2,CardType.Skill,CardRarity.Uncommon,Targ
 [RegisterCard(typeof(Strata))]
 public sealed class Link06():GeoCard(1,1,CardType.Attack,CardRarity.Uncommon,TargetType.AnyEnemy,"Link","hit12/18 stance2 pulse1");
 [RegisterCard(typeof(Strata))]
-public sealed class Link07():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Link","charge5/7 pillar1 pact3");
+public sealed class Link07():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Link","charge5/7 pillar1 craft2");
 [RegisterCard(typeof(Strata))]
 public sealed class Link08():GeoCard(2,2,CardType.Attack,CardRarity.Uncommon,TargetType.AllEnemies,"Link","aoe18/26 pulse1");
 [RegisterCard(typeof(Strata))]
 public sealed class Link09():GeoCard(1,1,CardType.Skill,CardRarity.Uncommon,TargetType.Self,"Link","block12/16 stance2 charge2");
 [RegisterCard(typeof(Strata))]
-public sealed class Link10():GeoCard(3,2,CardType.Power,CardRarity.Rare,TargetType.Self,"Link","crown1");
+public sealed class Link10():GeoCard(3,2,CardType.Power,CardRarity.Ancient,TargetType.Self,"Link","crown1");
 [RegisterCard(typeof(Strata))]
 public sealed class Link11():GeoCard(3,3,CardType.Skill,CardRarity.Rare,TargetType.Self,"Link","jade30/45 charge10 pillar3 exhaust");
 [RegisterCard(typeof(Strata))]
@@ -174,15 +178,15 @@ public sealed class GeoStrike():GeoCard(1,1,CardType.Attack,CardRarity.Basic,Tar
 [RegisterCard(typeof(Strata))]
 public sealed class GeoGuard():GeoCard(1,1,CardType.Skill,CardRarity.Basic,TargetType.Self,"Special","block5/8");
 [RegisterCard(typeof(Strata))]
-public sealed class Core():GeoCard(0,0,CardType.Skill,CardRarity.Token,TargetType.AnyEnemy,"Special","choose1 exhaust ethereal");
+public sealed class Core():GeoCard(0,0,CardType.Skill,CardRarity.Token,TargetType.Self,"Special","choose1 exhaust ethereal");
 [RegisterCard(typeof(Strata))]
-public sealed class Rise():GeoCard(0,0,CardType.Attack,CardRarity.Token,TargetType.AnyEnemy,"Special","hit10/15 pillar1");
+public sealed class Rise():GeoCard(1,1,CardType.Attack,CardRarity.Token,TargetType.AnyEnemy,"Special","hit10/15 pillar1 exhaust ethereal");
 [RegisterCard(typeof(Strata))]
-public sealed class Ward():GeoCard(0,0,CardType.Skill,CardRarity.Token,TargetType.Self,"Special","jade12/18 pulse1");
+public sealed class Ward():GeoCard(1,1,CardType.Skill,CardRarity.Token,TargetType.Self,"Special","jade12/18 pulse1 exhaust ethereal");
 [RegisterCard(typeof(Strata))]
 public sealed class Meteor():GeoCard(0,0,CardType.Attack,CardRarity.Token,TargetType.AllEnemies,"Special","meteor50/75 exhaust retain");
 [RegisterRelic(typeof(Seals))]
-public sealed class Heart:HeartLogic { }
+[RegisterTouchOfOrobasRefinement(typeof(ImperialHeart))] public sealed class Heart:HeartLogic { }
 [RegisterRelic(typeof(Seals))]
 public sealed class Amber():SealBase(RelicRarity.Common) ;
 [RegisterRelic(typeof(Seals))]
@@ -251,6 +255,8 @@ internal static partial class Terms {
   ["Pillar14"]=["Pulse","Pillar"],
   ["Pillar15"]=["Pillar","Pulse"],
   ["Pillar16"]=["Pulse"],
+  ["Pillar17"]=["Pillar","Pulse"],
+  ["Pillar18"]=["Pillar","Pulse"],
   ["Jade01"]=["Jade"],
   ["Jade02"]=["Jade"],
   ["Jade03"]=["Jade"],
@@ -308,7 +314,7 @@ internal static partial class Terms {
   ["Link07"]=["Energy","Pillar","Pact"],
   ["Link08"]=["Pillar","Pulse"],
   ["Link09"]=["Stance","Energy"],
-  ["Link10"]=["Pulse","Jade","Spear","Star","Pact"],
+  ["Link10"]=["Crown","Pulse","Jade","Spear","Star","Pact"],
   ["Link11"]=["Jade","Energy","Pillar"],
   ["Link12"]=["Jade","Pillar","Pulse"],
   ["Core"]=["Rise","Ward"],
@@ -325,7 +331,7 @@ internal static partial class Terms {
   ["Rope"]=["Stance"],
   ["Lance"]=["Stance"],
   ["Lock"]=["Jade"],
-  ["Engine"]=["Pulse"],
+  ["Engine"]=["Pulse","Pillar"],
   ["Scroll"]=["Pact"],
   ["Throne"]=["Jade"],
   ["Sun"]=["Pillar","Star"],
@@ -338,21 +344,67 @@ internal static partial class Terms {
   ["Fossil"]=["Stun"],
   ["Amnesty"]=["Pact"],
   ["Sovereign"]=["Jade","Geo"],
+  ["ImperialHeart"]=["Jade","Pillar","Energy","Core"],
  };
 }
 [RegisterSharedEvent]
 public sealed class Bell:RoadEvent {
- protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Seal>("ROUTE0",85),CardChoice<Pillar06>("ROUTE1"),PotionChoice<Chime>("ROUTE2"),Leave("ROUTE3")];
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> WardenOptions()=>[RelicChoice<Seal>("ROUTE0",85),CardChoice<Pillar06>("ROUTE1"),PotionChoice<Chime>("ROUTE2"),Leave("ROUTE3")];
 }
 [RegisterSharedEvent]
 public sealed class Kiln:RoadEvent {
- protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Helm>("ROUTE0",75),CardChoice<Jade06>("ROUTE1"),PotionChoice<JadeVial>("ROUTE2"),Leave("ROUTE3")];
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> WardenOptions()=>[RelicChoice<Helm>("ROUTE0",75),CardChoice<Jade06>("ROUTE1"),PotionChoice<JadeVial>("ROUTE2"),Leave("ROUTE3")];
 }
 [RegisterSharedEvent]
 public sealed class Dial:RoadEvent {
- protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Amber>("ROUTE0",55),CardChoice<Star04>("ROUTE1"),PotionChoice<Essence>("ROUTE2"),Leave("ROUTE3")];
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> WardenOptions()=>[RelicChoice<Amber>("ROUTE0",55),CardChoice<Star04>("ROUTE1"),PotionChoice<Essence>("ROUTE2"),Leave("ROUTE3")];
 }
 [RegisterSharedEvent]
 public sealed class Ledger:RoadEvent {
- protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> GenerateInitialOptions()=>[RelicChoice<Nib>("ROUTE0",70),CardChoice<Spear15>("ROUTE1"),PotionChoice<Valor>("ROUTE2"),Leave("ROUTE3")];
+ protected override IReadOnlyList<MegaCrit.Sts2.Core.Events.EventOption> WardenOptions()=>[RelicChoice<Nib>("ROUTE0",70),CardChoice<Spear15>("ROUTE1"),PotionChoice<Valor>("ROUTE2"),Leave("ROUTE3")];
+}
+[RegisterPower] public sealed class Badge01():AbilityBadge("");
+[RegisterPower] public sealed class Badge02():AbilityBadge("");
+[RegisterPower] public sealed class Badge03():AbilityBadge("grow");
+[RegisterPower] public sealed class Badge04():AbilityBadge("");
+[RegisterPower] public sealed class Badge05():AbilityBadge("");
+[RegisterPower] public sealed class Badge06():AbilityBadge("");
+[RegisterPower] public sealed class Badge07():AbilityBadge("");
+[RegisterPower] public sealed class Badge08():AbilityBadge("");
+[RegisterPower] public sealed class Badge09():AbilityBadge("");
+[RegisterPower] public sealed class Badge10():AbilityBadge("climb");
+[RegisterPower] public sealed class Badge11():AbilityBadge("");
+[RegisterPower] public sealed class Badge12():AbilityBadge("");
+[RegisterPower] public sealed class Badge13():AbilityBadge("");
+[RegisterPower] public sealed class Badge14():AbilityBadge("");
+[RegisterPower] public sealed class Badge15():AbilityBadge("");
+[RegisterPower] public sealed class Badge16():AbilityBadge("");
+[RegisterPower] public sealed class Badge17():AbilityBadge("");
+[RegisterPower] public sealed class Badge18():AbilityBadge("");
+[RegisterPower] public sealed class Badge19():AbilityBadge("");
+[RegisterPower] public sealed class Badge20():AbilityBadge("");
+public abstract partial class HeartLogic {
+ Task ShowBadge(PlayerChoiceContext c,CardModel card)=>card switch {
+   Pillar12 => AddBadge<Badge01>(c,card),
+   Pillar13 => AddBadge<Badge02>(c,card),
+   Pillar14 => AddBadge<Badge03>(c,card),
+   Pillar16 => AddBadge<Badge04>(c,card),
+   Jade11 => AddBadge<Badge05>(c,card),
+   Jade12 => AddBadge<Badge06>(c,card),
+   Jade13 => AddBadge<Badge07>(c,card),
+   Jade15 => AddBadge<Badge08>(c,card),
+   Star10 => AddBadge<Badge09>(c,card),
+   Star12 => AddBadge<Badge10>(c,card),
+   Star13 => AddBadge<Badge11>(c,card),
+   Spear10 => AddBadge<Badge12>(c,card),
+   Spear12 => AddBadge<Badge13>(c,card),
+   Spear14 => AddBadge<Badge14>(c,card),
+   Spear15 => AddBadge<Badge15>(c,card),
+   Pact08 => AddBadge<Badge16>(c,card),
+   Pact09 => AddBadge<Badge17>(c,card),
+   Link10 => AddBadge<Badge18>(c,card),
+   Link13 => AddBadge<Badge19>(c,card),
+   Pillar17 => AddBadge<Badge20>(c,card),
+   _=>Task.CompletedTask
+ };
 }

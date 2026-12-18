@@ -1,9 +1,9 @@
 // Godot 4 PCK v3, uncompressed RGBA8 CompressedTexture2D.
 const fs=require('fs'),crypto=require('crypto');
 function art(id,n){
- let w=n<91?320:128,h=n<91?240:128,b=Buffer.alloc(52+w*h*4);
+ let w=n<93?320:128,h=n<93?240:128,b=Buffer.alloc(52+w*h*4);
  b.write('GST2');[1,w,h,0,0xffffffff,0,0,0,0,w+h*65536,0,5].forEach((x,i)=>b.writeUInt32LE(x,4+i*4));
- const icon=n>=91,seed=(n+7)*13,pi=Math.PI;
+ const icon=n>=93,seed=(n+7)*13,pi=Math.PI;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
  let u=(x-w/2)/h,v=y/h-.5,r=Math.hypot(u,v),a=Math.atan2(v,u),t=seed%7;
  let rgb=[24+t*3,23+t,38+t*2],alpha=icon&&r>.49?0:255;
@@ -28,11 +28,23 @@ module.exports=(loc,assets)=>{
  let name=Buffer.from('GeoMod/'+path),size=(name.length+4)&~3,row=Buffer.alloc(size+40);row.writeUInt32LE(size);name.copy(row,4);row.writeUInt32LE(offset,size+4);row.writeUInt32LE(data.length,size+12);crypto.createHash('md5').update(data).digest().copy(row,size+20);
  let pad=Buffer.alloc((-data.length)&15);entries.push({row,data,pad});offset+=data.length+pad.length}
  for(let lang of ['zhs','eng'])for(let [k,v] of Object.entries(loc))add('localization/'+lang+'/'+k+'.json',Buffer.from(JSON.stringify(v)));
- [...assets,'Warden'].forEach((id,n)=>add(id+'.ctex',art(id,n)));
- for(let id of Object.keys(require('./terms.json')))add('Tip'+id+'.ctex',require('./badges.cjs')(id,art(id,100)));
- require('./encounters.json').forEach(([id],i)=>add(id+'.ctex',art(id,40+i*9)));
+ require('./minticons.cjs').pack(add,()=>art('status',120));
+ const atlas=require('./atlas.cjs');
+ add('Zhongli.ctex',atlas(0,0,1254,1254));
+ add('Warden.ctex',atlas(342,0,270,270));
+ const portraits=require('./portraits.cjs');
+ assets.forEach((id,n)=>add(id+'.ctex',n<93?portraits.texture(id):n<111?require("./extras.cjs").relic(n-93):require("./ui.cjs").vial(n-111)));
+ require("./ui.cjs").pack(add);
+ require('./extras.cjs')(add);
+ for(const id of [...require('./encounters.json').map(row=>row[0]),'NorthBank','MintVault'])add(id+'.ctex',require('./ui.cjs').eventArt(id));
+ for(const id of Object.keys(require('./voices.json')))add('voice/'+id+'.mp3',fs.readFileSync('obj/'+id+'.mp3'));
  let h=Buffer.alloc(112),cnt=Buffer.alloc(4);h.write('GDPC');[3,4,5,1,2,112,0,112+offset].forEach((x,i)=>h.writeUInt32LE(x,4+i*4));cnt.writeUInt32LE(entries.length);
  fs.writeFileSync('GeoMod.pck',Buffer.concat([h,...entries.flatMap(e=>[e.data,e.pad]),cnt,...entries.map(e=>e.row)]));
 };
+
+
+
+
+
 
 

@@ -26,14 +26,16 @@ internal static class EventChecks {
     if(route==0){
      var other=ModelDb.Character<MegaCrit.Sts2.Core.Models.Characters.Ironclad>();
      Require(!ev.IsAllowed(RunState.CreateForTest([Make(other)])),"other character");
-     Require(!ev.IsAllowed(RunState.CreateForTest([Make(w),Make(other,2)])),"multiplayer");
+     Require(ev.IsAllowed(RunState.CreateForTest([Make(w),Make(other,2)])),"host");
+     Require(ev.IsAllowed(RunState.CreateForTest([Make(other),Make(w,2)])),"guest");
+     Require(!ev.IsAllowed(RunState.CreateForTest([Make(other),Make(other,2)])),"absent");
      Require(ev.CreateInitialPortrait()!=null,"portrait");
     }
     if(route==4)await PlayerCmd.LoseGold(150,p);
     if(route==5)p.AddRelicInternal(w.RelicPool.AllRelics.Single(r=>r.GetType()==row.relic).ToMutable(),silent:true);
     if(route==6)for(int j=0;j<3;j++)p.AddPotionInternal(ModelDb.Potion<Valor>().ToMutable(),silent:true);
     await ev.BeginEvent(p,null,false);
-    Require(ev.CurrentOptions.Count==4,"options="+ev.CurrentOptions.Count);
+    Require(ev.CurrentOptions.Count==(ev is Ledger?5:4),"options="+ev.CurrentOptions.Count);
     var opt=ev.CurrentOptions[route<4?route:route==6?2:0];
     string text=ev.Title.GetFormattedText()+opt.Title.GetFormattedText()+opt.Description.GetFormattedText();
     Require(!text.Contains("GEO_MOD"),"localization "+text);
@@ -55,4 +57,5 @@ internal static class EventChecks {
  }
 }
 #endif
+
 

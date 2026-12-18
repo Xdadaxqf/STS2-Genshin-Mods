@@ -4,9 +4,19 @@ using MegaCrit.Sts2.Core.Runs;
 namespace GeoMod;
 
 public abstract class RoadEvent:ModEventTemplate {
- public override bool IsAllowed(IRunState runState)=>runState.Players.Count==1 && runState.Players[0].Character is Warden;
+ public override bool IsAllowed(IRunState runState)=>runState.Players.Any(p=>p.Character is Warden);
  public override string CustomInitialPortraitPath=>"res://GeoMod/"+GetType().Name+".ctex";
 
+ public override bool IsShared=>false;
+ protected abstract IReadOnlyList<EventOption> WardenOptions();
+ protected sealed override IReadOnlyList<EventOption> GenerateInitialOptions(){
+  var p=Owner!;
+  if(p.Character is Warden){if(this is Ledger&&HeartLogic.Find(p) is {MintDebt:0} h)return [..WardenOptions(),Choice("CREDIT",async()=>{h.MintDebt=1;await PlayerCmd.GainGold(150,p);},[])];return WardenOptions();}
+  return [
+   Choice("GOLD",()=>PlayerCmd.GainGold(35,p),[]),
+   Choice("REST",()=>CreatureCmd.Heal(p.Creature,8),[]),
+   Leave("ROUTE3")];
+ }
  bool resolving;
  EventOption Choice(string key,Func<Task> grant,IEnumerable<IHoverTip> tips,string? locked=null){
   var text=InitialOptionKey(key);
@@ -36,4 +46,5 @@ public abstract class RoadEvent:ModEventTemplate {
   Choice(key,async ()=>{if(Owner!.HasOpenPotionSlots)await PotionCmd.TryToProcure<T>(Owner);},[HoverTipFactory.FromPotion<T>()],Owner!.HasOpenPotionSlots?null:"FULL");
  protected EventOption Leave(string key)=>Choice(key,()=>Task.CompletedTask,[]);
 }
+
 

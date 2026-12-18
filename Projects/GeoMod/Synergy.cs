@@ -33,6 +33,7 @@ internal sealed class Synergy {
   await Play((GeoCard)state.CreateCard<T>(p),upgrade);
  }
  async Task Play(GeoCard m,bool upgrade){
+  if(m.EnergyCost.CostsX)p.PlayerCombatState!.AllPiles.First(x=>x.Type==PileType.Play).AddInternal(m,silent:true);
   if(upgrade)m.UpgradeInternal();
   var play=new CardPlay{Card=m,Player=p,Target=m.TargetType==TargetType.AnyEnemy?enemy:null,ResultPile=PileType.Discard,Resources=default!,IsAutoPlay=false,PlayIndex=0,PlayCount=1};
   await m.TestPlay(ctx,play);
@@ -43,12 +44,44 @@ internal sealed class Synergy {
   GD.Print($"[Combo] {(actual==expected?"PASS":"FAIL")} {what} actual={actual} expected={expected}");
  }
  async Task Case(string name){
+  if(name.StartsWith("base")){
+   await h.BeforeCombatStart();Eq("five draws",h.ModifyHandDraw(p,5),5);await h.AfterPlayerTurnStart(ctx,p);
+   await Play<Rise>();
+   switch(name){
+    case "basePillar":await Play<Pillar03>();await Play<Pillar02>();await Play<Pillar06>();await Play<Pillar08>();break;
+    case "baseJade":await Play<Jade01>();await Play<Jade08>();await Play<Jade06>();break;
+    case "baseStar":await Play<Star03>();await Play<Star07>();await Play<Meteor>();await Play<GeoStrike>();break;
+    case "baseSpear":await Play<Spear02>();await Play<Spear03>();await Play<Spear07>();await Play<Spear01>();break;
+    case "basePact":await Play<Pact02>();await Play<Pact06>();await Play<GeoStrike>();await Play<Pact05>();break;
+    case "baseLink":await Play<Link05>();await Play<Link08>();break;
+   }
+   await End();GD.Print($"[Balance] {name} damage={Damage} jade={h.ShieldValue} charge={h.DisplayAmount} contracts={h.DoneForTest} hp={p.Creature.CurrentHp}");return;
+  }
   switch(name){
+   case "oath":
+    await h.BeforeCombatStart();await Play<Pact11>();Eq("promise pending",h.DoneForTest,0);await Play<Pact03>();Eq("promise income",h.DoneForTest,1);break;
+   case "cross":
+    await h.BeforeCombatStart();await Play<Pact02>();await Play<Pact11>();Eq("two attacks and promise",h.DoneForTest,2);break;
+   case "craft":
+    await h.BeforeCombatStart();await Play<Link07>();await Play<GeoGuard>();Eq("craft",h.DoneForTest,1);break;
+   case "fair":
+    await h.BeforeCombatStart();await Play<GeoGuard>();await Play<GeoStrike>();await Play<GeoGuard>();await Play<Pact01>();Eq("prior actions",h.DoneForTest,1);break;
+   case "overflow":
+    await h.BeforeCombatStart();await Play<Link10>();await Play<Pillar14>(true);
+    await Play<Pillar05>(true);
+    Eq("one excess under crown",Damage,5);Eq("growth under crown",p.Creature.GetPower<Badge03>()!.DisplayAmount,2);
+    await Drink<SpireVial>();Eq("two excess under crown",Damage,21);
+    Eq("capped under crown",h.PillarsForTest,3);break;
    case "pillar":
     Relic<Rock>();Relic<Seal>();Relic<Engine>();await h.BeforeCombatStart();
     await Drink<SpireVial>();await Play<Pillar03>();await Play<Pillar14>();
     int start=Damage;await Drink<Chime>();
     Eq("four pillars + growth + chime",Damage-start,126);Eq("resonance energy",h.DisplayAmount,12);
+    await Drink<SpireVial>();
+    Eq("overflow hits",Damage-start-126,41);
+    Eq("overflow charge",h.DisplayAmount,14);
+    Eq("growth shown",p.Creature.GetPower<Badge03>()!.DisplayAmount,5);
+    Eq("capped",h.PillarsForTest,4);
     break;
    case "jade":
     Relic<Clay>();Relic<Lock>();await h.BeforeCombatStart();
@@ -58,7 +91,7 @@ internal sealed class Synergy {
    case "star":
     Relic<Amber>();Relic<Sun>();await h.BeforeCombatStart();
     await Play<Star10>(true);await Drink<Essence>();Eq("star energy",h.DisplayAmount,13);
-    await Play<Meteor>();Eq("sun meteor",Damage,135);Eq("meteor refund",h.DisplayAmount,10);
+    Eq("no premature star",h.Ready?1:0,0);await Drink<Essence>();await Play<Meteor>();Eq("sun meteor",Damage,135);Eq("meteor refund",h.DisplayAmount,13);
     await Play<Star04>();Eq("stun bonus",Damage,225);break;
    case "spear":
     Relic<Rope>();await h.BeforeCombatStart();await Drink<Valor>();
@@ -76,11 +109,77 @@ internal sealed class Synergy {
     Relic<Throne>();await h.BeforeCombatStart();await Play<Link10>();await Drink<Sovereign>();
     await Play<Link05>();Eq("royal shield",h.ShieldValue,75);await Play<Pillar06>();
     Eq("royal pulses",Damage,120);await Play<GeoStrike>();Eq("boosted strike",Damage,136);break;
+   case "choice":
+    await h.BeforeCombatStart();
+    var selector=new MegaCrit.Sts2.Core.TestSupport.TestCardSelector();
+    var stackProp=typeof(RunManager).GetProperty("CardSelectorStack")!;
+    var originalStack=RunManager.Instance.CardSelectorStack;
+    var testStack=new MegaCrit.Sts2.Core.CardSelection.CardSelectorStack(p.RunState);
+    stackProp.SetValue(RunManager.Instance,testStack);
+    try{
+     using var scope=testStack.UseSelector(p,selector);
+     selector.PrepareToSelect(new int[]{0});await Play<Core>();
+     selector.PrepareToSelect(new int[]{1});await Play<Core>(true);
+    }
+    finally{stackProp.SetValue(RunManager.Instance,originalStack);}
+    var choices=p.PlayerCombatState!.Hand.Cards;
+    Eq("rise cost",choices.OfType<Rise>().Single().EnergyCost.GetAmountToSpend(),1);
+    Eq("ward cost",choices.OfType<Ward>().Single().EnergyCost.GetAmountToSpend(),1);
+    Eq("ward upgrade",choices.OfType<Ward>().Single().IsUpgraded?1:0,1);
+    Eq("rise exhaust",choices.OfType<Rise>().Single().CanonicalKeywords.Contains(CardKeyword.Exhaust)?1:0,1);
+    Eq("rise ethereal",choices.OfType<Rise>().Single().CanonicalKeywords.Contains(CardKeyword.Ethereal)?1:0,1);
+    Eq("ward exhaust",choices.OfType<Ward>().Single().CanonicalKeywords.Contains(CardKeyword.Exhaust)?1:0,1);
+    Eq("ward ethereal",choices.OfType<Ward>().Single().CanonicalKeywords.Contains(CardKeyword.Ethereal)?1:0,1);
+    Eq("choice no immediate shield",h.ShieldValue,15);break;
+   case "seek":
+   case "seekPlus":
+    await h.BeforeCombatStart();
+    var seekPiles=p.PlayerCombatState!;
+    for(int j=0;j<6;j++)seekPiles.DrawPile.AddInternal(state.CreateCard<GeoGuard>(p),silent:true);
+    var seekCard=state.CreateCard<Star09>(p);
+    Eq("seek no exhaust "+name,seekCard.CanonicalKeywords.Contains(CardKeyword.Exhaust)?1:0,0);
+    await Play<Star09>(name=="seekPlus");
+    Eq("seek draws "+name,seekPiles.Hand.Cards.Count,name=="seekPlus"?5:3);
+    Eq("seek charge "+name,h.DisplayAmount,name=="seekPlus"?6:4);break;
+   case "chorus":
+   case "random":
+    var other=state.CreateCreature(ModelDb.Monster<BigDummy>().ToMutable(),CombatSide.Enemy,null);
+    state.AddCreature(other);other.Monster!.SetUpForCombat();other.Monster.RollMove([p.Creature]);
+    other.SetMaxHpInternal(100000);other.SetCurrentHpInternal(100000);
+    if(name=="chorus"){
+     await h.BeforeCombatStart();
+     async Task CastX(int x,bool plus){
+      var m=state.CreateCard<Pillar18>(p);
+      if(!m.EnergyCost.CostsX)throw new Exception("Missing X cost");
+      m.EnergyCost.CapturedXValue=x;
+      await Play(m,plus);
+     }
+     await CastX(0,false);Eq("X zero",Damage,0);
+     await CastX(0,true);Eq("X zero upgraded",Damage+100000-other.CurrentHp,15);
+     await h.BeforeCombatStart();
+     int a=Damage,b=other.CurrentHp;
+     await Play<Pillar17>();Eq("chorus overflow",Damage-a,5);Eq("second overflow",b-other.CurrentHp,5);
+     await CastX(2,false);Eq("X two",Damage-a,40);
+     await CastX(2,true);Eq("X two upgraded",Damage-a,90);
+     Eq("second target",b-other.CurrentHp,90);Eq("refund once",h.DisplayAmount,18);
+     break;
+    }
+    await h.BeforeCombatStart();await Drink<SpireVial>();await Drink<Chime>();
+    Eq("nine single hits",Damage+100000-other.CurrentHp,45);Eq("target split",Damage>0&&Damage<45?1:0,1);
+    await Play<Star05>(true);Eq("pillar energy",p.PlayerCombatState!.Energy,3);
+    await Play<Star11>();Eq("impact stun",enemy.IsStunned&&other.IsStunned?1:0,1);
+    break;
    case "stone":
-    await h.BeforeCombatStart();await Drink<Fossil>();await Play<Star04>();Eq("potion petrify",Damage,90);break;
+    await h.BeforeCombatStart();await Drink<Fossil>();
+    Eq("shrink",enemy.GetPowerAmount<MegaCrit.Sts2.Core.Models.Powers.ShrinkPower>(),1);
+    var status=enemy.GetPower<Petrified>()!;
+    GD.Print("[Combo] status "+status.Title.GetFormattedText()+" "+status.IsVisible);
+    await Play<Star04>();Eq("potion petrify",Damage,90);
+    await status.AfterSideTurnEnd(ctx,CombatSide.Enemy,[enemy]);
+    await Play<Star04>();Eq("expired",Damage,120);break;
    case "loop":
     Relic<Sun>();await h.BeforeCombatStart();await Play<Star10>(true);await Play<Link10>();await Play<Star11>();
-    int prev=h.DisplayAmount;await Play<Meteor>();Eq("minimum net cost",prev-h.DisplayAmount,1);break;
+    int prev=h.DisplayAmount;await Play<Meteor>();Eq("double pulse net cost",prev-h.DisplayAmount,4);break;
    case "full":
     await h.BeforeCombatStart();
     var hand=p.PlayerCombatState!.Hand;
@@ -93,7 +192,7 @@ internal sealed class Synergy {
    case "cash":
     await h.BeforeCombatStart();await Play<Pact03>(true);Eq("gold",p.Gold,200);
     await Play<Pact08>();await Play<GeoStrike>();Eq("wealth",Damage,12);
-    await Play<Pact10>();Eq("convert gold",p.Gold,0);Eq("convert shield",h.ShieldValue,215);break;
+    await Play<Pact10>();Eq("convert gold",p.Gold,200);Eq("convert shield",h.ShieldValue,27);break;
    case "debt":
     await h.BeforeCombatStart();await Play<Pact06>();await End();
     Eq("breach",p.Creature.CurrentHp,112);Eq("bypass jade",h.ShieldValue,33);break;
@@ -106,7 +205,7 @@ internal sealed class Synergy {
     Relic<Nib>();await h.BeforeCombatStart();
     for(int j=0;j<6;j++)p.PlayerCombatState!.DrawPile.AddInternal(state.CreateCard<GeoGuard>(p),silent:true);
     await Play<Pact09>();await Play<Pact06>();await Play<GeoStrike>();
-    Eq("patron draw",p.PlayerCombatState!.Hand.Cards.Count,3);Eq("patron energy",p.PlayerCombatState.Energy,1);break;
+    Eq("patron draw",p.PlayerCombatState!.Hand.Cards.Count,3);Eq("patron energy",p.PlayerCombatState.Energy,2);break;
    case "chain":
     await h.BeforeCombatStart();await Play<Spear15>(true);
     Eq("chain self",h.StanceForTest,2);
@@ -122,7 +221,7 @@ internal sealed class Synergy {
     Eq("absorbed",h.ShieldValue,5);Eq("retaliation",Damage,3);Eq("no life loss",p.Creature.CurrentHp,120);break;
    case "start":
     Relic<Wine>();Relic<Lily>();Relic<Lance>();Relic<Helm>();Relic<Moon>();Relic<Throne>();await h.BeforeCombatStart();
-    Eq("hand",h.ModifyHandDraw(p,5),10);await h.AfterPlayerTurnStart(ctx,p);
+    Eq("hand",h.ModifyHandDraw(p,5),8);await h.AfterPlayerTurnStart(ctx,p);
     Eq("core",p.PlayerCombatState!.Hand.Cards.OfType<Core>().Count(),1);
     Eq("start shield",h.ShieldValue,19);Eq("start stance",h.StanceForTest,3);Eq("start charge",h.DisplayAmount,5);
     Eq("start block",p.Creature.Block,8);break;
@@ -137,9 +236,9 @@ internal sealed class Synergy {
   GD.Print($"[Sweep] {model.GetType().Name} {(plus?1:0)} {card.EnergyCost.GetAmountToSpend()} {Damage} {p.Creature.Block} {h.ShieldValue} {h.DisplayAmount} {pcs.Hand.Cards.Count} {pcs.Energy} {p.Gold} {h.StanceForTest} {h.DoneForTest}");
  }
  internal static async Task Run(){
-  var cases="pillar jade star spear pact contract link stone loop full cash debt start draw reward chain late reflect".Split().Select(x=>(name:x,model:(CardModel?)null,plus:false)).ToList();
+  var cases="choice seek seekPlus chorus random overflow pillar jade star spear pact contract link stone loop full cash debt start draw reward chain late reflect oath cross craft fair basePillar baseJade baseStar baseSpear basePact baseLink".Split().Select(x=>(name:x,model:(CardModel?)null,plus:false)).ToList();
   if(System.Environment.GetEnvironmentVariable("GEO_QUICK")!="1")
-  foreach(var model in ModelDb.Character<Warden>().CardPool.AllCards.Where(c=>c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
+  foreach(var model in ModelDb.Character<Warden>().CardPool.AllCards.Where(c=>c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare or CardRarity.Ancient))
    foreach(bool plus in new[]{false,true})cases.Add((model.GetType().Name,model,plus));
   foreach(var (name,model,plus) in cases){
    var slot=typeof(CombatManager).GetField("_turnState",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!;
@@ -160,9 +259,11 @@ internal sealed class Synergy {
  }
 }
 public abstract partial class HeartLogic{
+ internal int PillarsForTest=>s.Pillars;
  internal int StanceForTest=>s.Stance;
  internal int DoneForTest=>s.Done;
 }
+
 
 
 

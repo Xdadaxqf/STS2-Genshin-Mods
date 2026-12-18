@@ -1,12 +1,47 @@
+[Combo] PASS rise cost actual=1 expected=1
+[Combo] PASS ward cost actual=1 expected=1
+[Combo] PASS ward upgrade actual=1 expected=1
+[Combo] PASS rise exhaust actual=1 expected=1
+[Combo] PASS rise ethereal actual=1 expected=1
+[Combo] PASS ward exhaust actual=1 expected=1
+[Combo] PASS ward ethereal actual=1 expected=1
+[Combo] PASS choice no immediate shield actual=15 expected=15
+[Combo] PASS seek no exhaust seek actual=0 expected=0
+[Combo] PASS seek draws seek actual=3 expected=3
+[Combo] PASS seek charge seek actual=4 expected=4
+[Combo] PASS seek no exhaust seekPlus actual=0 expected=0
+[Combo] PASS seek draws seekPlus actual=5 expected=5
+[Combo] PASS seek charge seekPlus actual=6 expected=6
+[Combo] PASS X zero actual=0 expected=0
+[Combo] PASS X zero upgraded actual=15 expected=15
+[Combo] PASS chorus overflow actual=5 expected=5
+[Combo] PASS second overflow actual=5 expected=5
+[Combo] PASS X two actual=40 expected=40
+[Combo] PASS X two upgraded actual=90 expected=90
+[Combo] PASS second target actual=90 expected=90
+[Combo] PASS refund once actual=18 expected=18
+[Combo] PASS nine single hits actual=45 expected=45
+[Combo] PASS target split actual=1 expected=1
+[Combo] PASS pillar energy actual=3 expected=3
+[Combo] PASS impact stun actual=1 expected=1
+[Combo] PASS one excess under crown actual=5 expected=5
+[Combo] PASS growth under crown actual=2 expected=2
+[Combo] PASS two excess under crown actual=21 expected=21
+[Combo] PASS capped under crown actual=3 expected=3
 [Combo] PASS four pillars + growth + chime actual=126 expected=126
 [Combo] PASS resonance energy actual=12 expected=12
+[Combo] PASS overflow hits actual=41 expected=41
+[Combo] PASS overflow charge actual=14 expected=14
+[Combo] PASS growth shown actual=5 expected=5
+[Combo] PASS capped actual=4 expected=4
 [Combo] PASS shield bonus actual=59 expected=59
 [Combo] PASS double actual=118 expected=118
 [Combo] PASS shatter actual=354 expected=354
 [Combo] PASS shield spent actual=0 expected=0
 [Combo] PASS star energy actual=13 expected=13
+[Combo] PASS no premature star actual=0 expected=0
 [Combo] PASS sun meteor actual=135 expected=135
-[Combo] PASS meteor refund actual=10 expected=10
+[Combo] PASS meteor refund actual=13 expected=13
 [Combo] PASS stun bonus actual=225 expected=225
 [Combo] PASS spear echo actual=126 expected=126
 [Combo] PASS stance decay actual=6 expected=6
@@ -17,24 +52,27 @@
 [Combo] PASS royal shield actual=75 expected=75
 [Combo] PASS royal pulses actual=120 expected=120
 [Combo] PASS boosted strike actual=136 expected=136
+[Combo] PASS shrink actual=1 expected=1
+[Combo] status 石化 True
 [Combo] PASS potion petrify actual=90 expected=90
-[Combo] PASS minimum net cost actual=1 expected=1
+[Combo] PASS expired actual=120 expected=120
+[Combo] PASS double pulse net cost actual=4 expected=4
 [Combo] PASS delayed core actual=1 expected=1
 [Combo] PASS no duplicate core actual=1 expected=1
 [Combo] PASS gold actual=200 expected=200
 [Combo] PASS wealth actual=12 expected=12
-[Combo] PASS convert gold actual=0 expected=0
-[Combo] PASS convert shield actual=215 expected=215
+[Combo] PASS convert gold actual=200 expected=200
+[Combo] PASS convert shield actual=27 expected=27
 [Combo] PASS breach actual=112 expected=112
 [Combo] PASS bypass jade actual=33 expected=33
-[Combo] PASS hand actual=10 expected=10
+[Combo] PASS hand actual=8 expected=8
 [Combo] PASS core actual=1 expected=1
 [Combo] PASS start shield actual=19 expected=19
 [Combo] PASS start stance actual=3 expected=3
 [Combo] PASS start charge actual=5 expected=5
 [Combo] PASS start block actual=8 expected=8
 [Combo] PASS patron draw actual=3 expected=3
-[Combo] PASS patron energy actual=1 expected=1
+[Combo] PASS patron energy actual=2 expected=2
 [Combo] PASS invoice actual=162 expected=162
 [Combo] PASS boss relic actual=1 expected=1
 [Combo] PASS chain self actual=2 expected=2
@@ -49,4 +87,15 @@
 [Combo] PASS absorbed actual=5 expected=5
 [Combo] PASS retaliation actual=3 expected=3
 [Combo] PASS no life loss actual=120 expected=120
+[Combo] PASS promise pending actual=0 expected=0
+[Combo] PASS promise income actual=1 expected=1
+[Combo] PASS two attacks and promise actual=2 expected=2
+[Combo] PASS craft actual=1 expected=1
+[Combo] PASS prior actions actual=1 expected=1
+[Combo] PASS five draws actual=5 expected=5
+[Combo] PASS five draws actual=5 expected=5
+[Combo] PASS five draws actual=5 expected=5
+[Combo] PASS five draws actual=5 expected=5
+[Combo] PASS five draws actual=5 expected=5
+[Combo] PASS five draws actual=5 expected=5
 [Combo] finished

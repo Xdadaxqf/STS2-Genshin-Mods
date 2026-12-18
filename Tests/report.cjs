@@ -22,10 +22,11 @@ for(const line of log.filter(l=>l.startsWith('[Sweep]'))){
  for(const [key,n] of Object.entries(ops)){
   switch(key){
    case 'hit':case 'aoe':case 'fallen':attack(n);break;
-   case 'pillar':pillars=Math.min(cap,pillars+n);break;
+   case 'pillar':{const extra=Math.max(0,pillars+n-cap);charge+=extra;dmg+=5*extra;pillars+=n-extra;}break;
    case 'cap':cap+=n;break;
-   case 'pulse':dmg+=5*pillars*n;charge+=pillars*n;break;
+   case 'xpulse':case 'pulse':dmg+=5*pillars*n;charge+=pillars*n;break;
    case 'per':case 'collapse':attack(n*pillars);break;
+   case 'impact':dmg+=n;break;
    case 'charge':charge+=n;break;
    case 'gather':charge+=pillars;break;
    case 'jade':jade+=n;break;
@@ -33,18 +34,18 @@ for(const line of log.filter(l=>l.startsWith('[Sweep]'))){
    case 'bash':case 'wave':attack(jade*n/100);break;
    case 'double':jade*=2;break;
    case 'gold':gold+=n;break;
-   case 'convert':jade+=gold;gold=0;break;
+   case 'convert':jade+=Math.floor(gold*6/100);break;
   }
  }
- const expected=[val(cost),dmg,ops.block||0,jade,Math.min(20,charge),(ops.draw||0)+(charge>=10?1:0),ops.energy||0,gold,(ops.stance||0)+(ops.chain||0),0];
+ const expected=[cost==='X'?0:val(cost),dmg,ops.block||0,jade,Math.min(20,charge),(ops.draw||0)+(charge>=20?1:0),(ops.energy||0)+(ops.battery?Math.min(pillars,ops.battery):0),gold,(ops.stance||0)+(ops.chain||0),0];
  expected.forEach((n,j)=>{if(n!==+actual[j]){errors++;console.log(title,u,values[j],actual[j],'expected',n)}});
  results.push([id.replace(/\d+$/,''),title,u,...actual]);
 }
 console.log(results.length-1,'runs',errors,'mismatches',combo.filter(l=>l.includes('PASS')).length,'combo passes');
-if(results.length===171){
+if(results.length===175){
  fs.writeFileSync('Tests/sweep.csv','\ufeff'+results.map(r=>r.join(',')).join('\r\n'));
  fs.writeFileSync('Tests/combo.txt',combo.join('\n'));
- assert.equal(new Set(results.map(r=>r.slice(0,3).join('/'))).size,171);
+ assert.equal(new Set(results.map(r=>r.slice(0,3).join('/'))).size,175);
  assert.equal(errors,0);assert(combo.includes('[Combo] finished'));assert(!combo.some(l=>/FAIL|ERROR/.test(l)));
 }else process.exitCode=1;
 

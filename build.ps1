@@ -4,6 +4,8 @@ $env:DOTNET_ROOT="$PSScriptRoot\Tools\dotnet"
 $env:Path="$env:DOTNET_ROOT;$env:Path"
 Push-Location "$PSScriptRoot\Projects\GeoMod"
 try{
+ ./atlas.ps1
+ ./extract.ps1
  node generate.cjs
  if($LASTEXITCODE){throw 'content generation failed'}
  node ../../Tests/check.cjs
@@ -26,6 +28,8 @@ try{
   Copy-Item "$out\GeoMod.*" $dest -Force
  }
 }finally{Pop-Location}
+
+
 
 
 

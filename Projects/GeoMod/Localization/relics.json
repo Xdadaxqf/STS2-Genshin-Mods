@@ -1,6 +1,6 @@
 {
   "GEO_MOD_RELIC_HEART.title": "岩庭之心",
-  "GEO_MOD_RELIC_HEART.description": "开战获得15[gold]玉璋[/gold]、1[gold]岩脊[/gold]。每回合多抽2张，获得2[gold]岩能[/gold]及[gold]地心[/gold]。[gold]持盾[/gold]时攻击增伤20%。计数显示[gold]岩能[/gold]。",
+  "GEO_MOD_RELIC_HEART.description": "开战获得15[gold]玉璋[/gold]、1[gold]岩脊[/gold]。每回合获得2[gold]岩能[/gold]及[gold]地心[/gold]。[gold]持盾[/gold]时攻击增伤20%。计数显示[gold]岩能[/gold]。",
   "GEO_MOD_RELIC_HEART.flavor": "岩庭 · 岩庭之心",
   "GEO_MOD_RELIC_AMBER.title": "石珀",
   "GEO_MOD_RELIC_AMBER.description": "开战获得3[gold]岩能[/gold]。",
@@ -39,7 +39,7 @@
   "GEO_MOD_RELIC_LOCK.description": "每次获得[gold]玉璋[/gold]额外获得5点。",
   "GEO_MOD_RELIC_LOCK.flavor": "岩庭 · 尘锁",
   "GEO_MOD_RELIC_ENGINE.title": "鸣机",
-  "GEO_MOD_RELIC_ENGINE.description": "每轮全体[gold]共鸣[/gold]额外造成10点伤害。",
+  "GEO_MOD_RELIC_ENGINE.description": "每轮[gold]共鸣[/gold]的第一根[gold]岩脊[/gold]额外造成10点伤害。",
   "GEO_MOD_RELIC_ENGINE.flavor": "岩庭 · 鸣机",
   "GEO_MOD_RELIC_SCROLL.title": "赦书",
   "GEO_MOD_RELIC_SCROLL.description": "每场战斗首次[gold]违约[/gold]免罚。",
@@ -52,5 +52,8 @@
   "GEO_MOD_RELIC_SUN.flavor": "岩庭 · 日冕",
   "GEO_MOD_RELIC_MOON.title": "月轮",
   "GEO_MOD_RELIC_MOON.description": "首领战利品。每回合额外抽2张牌并获得3[gold]岩能[/gold]。",
-  "GEO_MOD_RELIC_MOON.flavor": "岩庭 · 月轮"
+  "GEO_MOD_RELIC_MOON.flavor": "岩庭 · 月轮",
+  "GEO_MOD_RELIC_IMPERIAL_HEART.title": "帝君之心",
+  "GEO_MOD_RELIC_IMPERIAL_HEART.description": "开战获得30[gold]玉璋[/gold]、2[gold]岩脊[/gold]。每回合获得3[gold]岩能[/gold]及[gold]地心[/gold]。[gold]持盾[/gold]时攻击增伤20%。",
+  "GEO_MOD_RELIC_IMPERIAL_HEART.flavor": "磐岩犹在，契约长存。"
 }

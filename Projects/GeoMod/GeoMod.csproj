@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 <PropertyGroup>
 <TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings>
-<Nullable>enable</Nullable><Version>0.5.3</Version>
+<Nullable>enable</Nullable><Version>0.10.8</Version>
 <GameDir Condition="'$(GameDir)'==''">F:\SteamLibrary\steamapps\common\Slay the Spire 2</GameDir>
 <D>$(GameDir)\data_sts2_windows_x86_64</D>
 <RitsuDir Condition="'$(RitsuDir)'==''">F:\SteamLibrary\steamapps\workshop\content\2868840\3747602295</RitsuDir>
@@ -11,7 +11,13 @@
 <ItemGroup Condition="'$(GeoTest)'!='True'"><Compile Remove="Smoke.cs;Synergy.cs" /></ItemGroup>
 <ItemGroup><Reference Include="$(D)\sts2.dll;$(D)\GodotSharp.dll;$(D)\0Harmony.dll;$(D)\SmartFormat.dll" Private="false"/></ItemGroup>
 <Import Project="$(RitsuDir)\RitsuLib.References.props"/>
-</Project>
+<ItemGroup><EmbeddedResource Include="GoldArt/*.png" /></ItemGroup></Project>
+
+
+
+
+
+
 
 
 

@@ -3,7 +3,56 @@ namespace GeoMod;
 internal static class Smoke {
  internal static async void Check(){
   try{
-   var w=ModelDb.Character<Warden>();
+   if(System.Environment.GetEnvironmentVariable("MINT")=="1"){await GoldTest.Run();((SceneTree)Godot.Engine.GetMainLoop()).Quit();return;}var w=ModelDb.Character<Warden>();
+   var iron=ModelDb.Character<MegaCrit.Sts2.Core.Models.Characters.Ironclad>();
+   GD.Print($"[GeoTest] hands {iron.ArmPointingTexture.GetSize()} custom {w.ArmPointingTexture.GetSize()}");
+   foreach(var ch in new CharacterModel[]{iron,w}){
+    var icon=ch.Icon;
+    GD.Print($"[GeoTest] top {icon.Name} {icon.Size} {icon.Position} {icon.Scale}");
+    foreach(var child in icon.GetChildren()){
+     if(child is Control control)GD.Print($"[GeoTest] top child {control.Name} {control.Size} {control.Position} {control.Scale}");
+     if(child is Sprite2D sprite)GD.Print($"[GeoTest] top sprite {sprite.Name} {sprite.Texture.GetSize()} {sprite.Position} {sprite.Scale}");
+    }
+    icon.Free();
+   }
+   var shop=ResourceLoader.Load<PackedScene>(w.MerchantAnimPath).Instantiate();
+   Shop.Dress(shop);
+   GD.Print($"[GeoTest] visitor {shop.GetNode<Polygon2D>("GeoVisitor/Cloth").Texture.GetSize()}");
+   shop.Free();
+   if(System.Environment.GetEnvironmentVariable("GEO_CAMP_TEST")=="1"){
+    var room=ResourceLoader.Load<PackedScene>("res://scenes/rooms/rest_site_room.tscn").Instantiate();
+    for(int i=0;i<4;i++){
+     var slot=room.GetNode<Control>("BgContainer/Character_"+(i+1));
+     GD.Print($"[Seat] slot {slot.Position} scale {slot.Scale}");
+     var r=ResourceLoader.Load<PackedScene>(w.RestSiteAnimPath).Instantiate<MegaCrit.Sts2.Core.Nodes.RestSite.NRestSiteCharacter>();
+     var seatBox=r.GetNode<Control>("%Hitbox");
+     GD.Print($"[Seat] {i} box {seatBox.GetRect()} parent {seatBox.GetParent().Name} root {r.GetNode<Control>("ControlRoot").Position}");
+     foreach(var child in r.GetChildren().OfType<Node2D>())GD.Print($"[Seat] {child.Name} {child.GetClass()} {child.Position} {child.Scale}");
+     GD.Print($"[Seat] transforms {seatBox.GetTransform()} {seatBox.GetParent<Control>().GetTransform()}");
+     CampSeat.Dress(r,seatBox,i);
+     HarmonyLib.AccessTools.Field(r.GetType(),"_controlRoot").SetValue(r,r.GetNode<Control>("ControlRoot"));
+     if(i%2==1)r.FlipX();
+     var sprite=r.GetNode<Sprite2D>("GeoCamper");
+     var mesh=sprite.GetNode<Polygon2D>("Cloth");
+     GD.Print($"[Seat] {i} anchor={sprite.Position} axis={sprite.Transform.X} art={mesh.Texture.ResourcePath} vertices={mesh.Polygon.Length}");
+     r.Free();
+    }
+    room.Free();
+    ((SceneTree)Godot.Engine.GetMainLoop()).Quit();
+    return;
+   }
+   foreach(var badgeModel in typeof(Entry).Assembly.GetTypes().Where(t=>t.IsSubclassOf(typeof(AbilityBadge)))){
+    var model=(PowerModel)typeof(ModelDb).GetMethods().Single(m=>m.Name=="Power"&&m.IsGenericMethod&&m.GetParameters().Length==0).MakeGenericMethod(badgeModel).Invoke(null,null)!;
+    if(model.Icon==null||model.BigIcon==null||model.Title.GetFormattedText().Contains("GEO_MOD"))throw new Exception(badgeModel.Name);
+   }
+   GD.Print("[GeoTest] ability icons and titles passed");
+   var rig=SovereignRig.Create();
+   foreach(var shape in new CardModel[]{ModelDb.Card<Spear12>(),ModelDb.Card<Pact09>()}){
+    SovereignRig.SetForm(rig,shape);
+    var sprite=rig.GetNode<Polygon2D>("Visuals/"+(shape is Spear12?"WarPose":"PatronPose"));
+    GD.Print($"[GeoTest] {shape.Title} {sprite.Texture.GetSize()}");
+   }
+   rig.Free();
    var cards=w.CardPool.AllCards.ToArray();
    var relics=w.RelicPool.AllRelics.ToArray();
    var potions=w.PotionPool.AllPotions.ToArray();
@@ -62,6 +111,21 @@ internal static class Smoke {
    foreach(var path in w.AssetPathsCharacterSelect.Concat(w.AssetPaths).Distinct())
     if(!string.IsNullOrEmpty(path)&&path.StartsWith("res://")&&!ResourceLoader.Exists(path))GD.Print("[GeoTest] missing "+path);
    var run=MegaCrit.Sts2.Core.Runs.RunState.CreateForTest([restored]);
+   var talisman=ModelDb.Relic<MegaCrit.Sts2.Core.Models.Relics.NeowsTalisman>().ToMutable();
+   restored.AddRelicInternal(talisman,silent:true);
+   await talisman.AfterObtained();
+   GD.Print("[GeoTest] upgrades="+restored.Deck.Cards.Count(x=>x.IsUpgraded)+" basics="+restored.Deck.Cards.Count(x=>x.IsBasicStrikeOrDefend));
+   var original=restored.Deck.Cards.OfType<GeoStrike>().First();
+   GD.Print("[GeoTest] transform options="+MegaCrit.Sts2.Core.Factories.CardFactory.GetDefaultTransformationOptions(original,false).Count());
+   try{
+    await CardCmd.TransformToRandom(original,run.Rng.CombatTargets);
+    GD.Print("[GeoTest] transformed="+!restored.Deck.Cards.Contains(original)+" count="+restored.Deck.Cards.Count);
+   }catch(Exception e){GD.Print("[GeoTest] transform error "+e);}
+   var box=ModelDb.Relic<MegaCrit.Sts2.Core.Models.Relics.PandorasBox>().ToMutable();
+   restored.AddRelicInternal(box,silent:true);
+   await box.AfterObtained();
+   if(restored.Deck.Cards.Count!=10||restored.Deck.Cards.Any(x=>x.IsBasicStrikeOrDefend))throw new Exception("Pandora");
+   GD.Print("[GeoTest] Pandora passed");
    var state=new CombatState(runState:run);
    restored.ResetCombatState();
    state.AddPlayer(restored);
@@ -95,16 +159,20 @@ internal static class Smoke {
    await Play<Spear01>();
    GD.Print("[GeoTest] spear and jade passed, total damage="+(hp-enemy.CurrentHp));
    await Play<Star02>();await Play<Star02>();await Play<Star02>();
+   if(heart.Ready)throw new Exception("early star");
+   await heart.Run(ctx,self,jade,null,"charge8",false,false);
    if(!heart.Ready)throw new Exception("energy");
    await Play<Meteor>();
-   if(!enemy.IsStunned||heart.DisplayAmount!=5)throw new Exception("meteor effects");
-   GD.Print("[GeoTest] meteor and stun passed, energy="+heart.DisplayAmount+" damage="+(hp-enemy.CurrentHp));
+   if(enemy.IsStunned||heart.DisplayAmount!=3)throw new Exception("meteor effects");
+   GD.Print("[GeoTest] meteor without stun passed, energy="+heart.DisplayAmount+" damage="+(hp-enemy.CurrentHp));
    await EventChecks.Check();
    if(System.Environment.GetEnvironmentVariable("GEO_EVENTS")=="1"){((SceneTree)Godot.Engine.GetMainLoop()).Quit();return;}
    await Synergy.Run();
-  }catch(Exception ex){GD.Print("[GeoTest] failed "+ex);}
+  }catch(Exception ex){GD.Print("[GeoTest] failed "+ex);((SceneTree)Godot.Engine.GetMainLoop()).Quit();}
  }
 }
+
+
 
 
 

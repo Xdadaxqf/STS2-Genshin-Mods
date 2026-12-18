@@ -8,19 +8,20 @@ public abstract partial class HeartLogic {
  BadgeRow? meter;
  void Refresh(){
   if(NCombatRoom.Instance?.GetCreatureNode(Me) is not {} actor)return;
+  SovereignRig.Crown(actor.Visuals,s.Crown);
+  SovereignRig.Guard(actor.Visuals,opts.Effects?s.Jade:0);
   if(actor.GetNodeOrNull<Control>("%HealthBar") is not {} hp)return;
   var bar=hp.GetNodeOrNull<NPowerContainer>("%PowerContainer")??hp.FindChild("PowerContainer",true,false) as NPowerContainer;
   if(bar==null)return;
   if(meter==null||!meter.Attached(bar))meter=new BadgeRow(bar);
   meter.Update([
-   ("Energy",s.Energy,$"当前岩能 {s.Energy}/20，天星消耗 {s.Cost} 点。"),
+   ("Energy",s.Energy,$"当前岩能 {s.Energy}/20，满20点生成天星，消耗 {s.Cost} 点。"),
    ("Pillar",s.Pillars,$"当前 {s.Pillars}/{s.Cap} 根，每根基础伤害 {s.Base}。"),
    ("Jade",s.Jade,$"当前剩余 {s.Jade} 点，攻击增伤 {(Has<Throne>()?40:20)}%。"),
    ("Stance",s.Stance,s.Steady?"本场不会衰减。":$"每段额外造成 {s.Stance} 点伤害。"),
-   ("Pact",s.Deals.Count,$"本回合已出 {s.Played} 张，目标为 {string.Join("、",s.Deals)} 张。"),
+   ("Pact",s.Deals.Count,$"本回合已出 {s.Played} 张，目标为 {string.Join("、",s.Deals.Select(x=>x switch{"assault"=>$"攻击{s.Attacks}/2","balance"=>"攻击与技能各1","craft"=>$"技能{s.Skills}/2","commerce"=>"金币变化或另履一约",_=>"出4张牌"}))} 张。"),
    ("Done",s.Done,$"已完成 {s.Done} 份。"),
-   ("Star",Ready?1:0,$"现在可消耗 {s.Cost} 点岩能。"),
-   ("Crown",s.Crown?1:0,"本场战斗生效。")
+   ("Star",Ready?1:0,$"现在可消耗 {s.Cost} 点岩能。")
   ]);
  }
 }
@@ -47,7 +48,9 @@ internal sealed class BadgeRow {
   bar.AddChild(root);
   bar.ChildOrderChanged+=Arrange;
   bar.Resized+=Arrange;
+  root.VisibilityChanged+=()=>{if(!root.IsVisibleInTree()&&hovered is {} k)Hide(nodes[k].icon,k);};
   root.TreeExiting+=()=>{
+   if(hovered is {} k)Hide(nodes[k].icon,k);
    if(!GodotObject.IsInstanceValid(bar))return;
    bar.ChildOrderChanged-=Arrange;
    bar.Resized-=Arrange;
@@ -77,6 +80,22 @@ internal sealed class BadgeRow {
   }
   Arrange();
  }
+ internal void DisplayStates(params (string key,int? value,string note)[] items){
+  foreach(var (key,pair) in nodes){
+   if(!pair.icon.Visible||items.Any(item=>item.key==key))continue;
+   if(hovered==key)Hide(pair.icon,key);
+   pair.icon.Hide();
+  }
+  foreach(var (key,value,note) in items){
+   if(!nodes.TryGetValue(key,out var pair))nodes[key]=pair=Make(key);
+   pair.icon.Show();
+   pair.number.Text=value?.ToString()??"";
+   if(notes.GetValueOrDefault(key)==note)continue;
+   notes[key]=note;
+   if(hovered==key)Show(pair.icon,key);
+  }
+  Arrange();
+ }
  void Arrange(){
   if(!GodotObject.IsInstanceValid(root)||!root.IsInsideTree())return;
   var powers=bar.GetChildren().OfType<NPower>().Where(p=>!p.IsQueuedForDeletion()).ToArray();
@@ -95,4 +114,9 @@ internal sealed class BadgeRow {
   }
  }
 }
+
+
+
+
+
 

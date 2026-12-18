@@ -4,4 +4,6 @@ Output/
 **/obj/
 *.pck
 *.log
+**/dist/
 
+素材/

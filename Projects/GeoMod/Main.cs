@@ -18,19 +18,31 @@ namespace GeoMod;
 [ModInitializer(nameof(Initialize))]
 public static class Entry {
  public static void Initialize(){
+  new HarmonyLib.Harmony("GeoMod.StoryArt").CreateClassProcessor(typeof(StoryArt)).Patch();
   STS2RitsuLib.Interop.ModTypeDiscoveryHub.RegisterModAssembly("GeoMod",typeof(Entry).Assembly);
-  GD.Print("[GeoMod] registered");
+  new HarmonyLib.Harmony("GeoMod.Shop").CreateClassProcessor(typeof(Shop)).Patch();
+  new HarmonyLib.Harmony("GeoMod.Camp").CreateClassProcessor(typeof(CampSeat)).Patch();
+  GoldRoad.Install(); GD.Print("[GeoMod] registered");
 #if GEO_TEST
-  if(System.Environment.GetEnvironmentVariable("GEO_SMOKE")=="1" && DisplayServer.GetName()=="headless")
+  if(System.Environment.GetEnvironmentVariable("GEO_RENDER")!=null)
+   Callable.From(()=>((SceneTree)Godot.Engine.GetMainLoop()).CreateTimer(8).Timeout+=RigTest.Render).CallDeferred();
+  if(System.Environment.GetEnvironmentVariable("GEO_SMOKE")=="1" && (DisplayServer.GetName()=="headless" || System.Environment.GetEnvironmentVariable("GEO_MAP_REPRO")=="1"))
    Callable.From(()=>((SceneTree)Godot.Engine.GetMainLoop()).CreateTimer(12).Timeout+=Smoke.Check).CallDeferred();
 #endif
  }
 }
 [RegisterCharacter]
-public sealed class Warden:ModCharacterTemplate<Strata,Seals,Flasks>{
+public sealed partial class Warden:ModCharacterTemplate<Strata,Seals,Flasks>{
+ public override string CustomCharacterSelectBgPath=>"res://GeoMod/select.tscn";
  public override bool RequiresEpochAndTimeline=>false;
  public override string CustomCharacterSelectIconPath=>"res://GeoMod/Warden.ctex";
- public override string CustomIconTexturePath=>CustomCharacterSelectIconPath;
+ public override string CustomIconTexturePath=>"res://GeoMod/Face.ctex";
+ public override string CustomIconOutlineTexturePath=>CustomIconTexturePath;
+ public override string CustomIconPath=>"res://GeoMod/portrait.tscn";
+ public override string CustomArmPointingTexturePath=>"res://GeoMod/Point.ctex";
+ public override string CustomArmRockTexturePath=>"res://GeoMod/Fist.ctex";
+ public override string CustomArmPaperTexturePath=>"res://GeoMod/Paper.ctex";
+ public override string CustomArmScissorsTexturePath=>"res://GeoMod/Vee.ctex";
  public override int StartingHp=>120;
  public override int StartingGold=>150;
  public override int MaxEnergy=>4;
@@ -53,6 +65,11 @@ public sealed class Strata:TypeListCardPoolModel{
 }
 public sealed class Seals:TypeListRelicPoolModel{public override string EnergyColorName=>"regent";}
 public sealed class Flasks:TypeListPotionPoolModel{public override string EnergyColorName=>"regent";}
+
+
+
+
+
 
 
 
