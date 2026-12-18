@@ -3,7 +3,7 @@
   "name": "原神模组自动更新器",
   "author": "GenshinUpdater",
   "description": "启动时校验受管模组版本并强制自动更新，确保联机版本一致。",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "min_game_version": "0.115.0",
   "has_dll": true,
   "has_pck": false,

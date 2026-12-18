@@ -54,27 +54,63 @@ internal sealed class UpdaterController
                 var mod = item.Manifest;
                 var index = i;
                 _overlay.SetStatus($"正在下载并校验 {mod.DisplayName}（{mod.Version}）  [{index + 1}/{planned.Count}]");
-                _overlay.SetDetail(item.Reason == "missing"
-                    ? "本地未安装该必需模组，正在自动安装。"
-                    : $"本地版本 {item.LocalVersion}，将更新到 {mod.Version}。");
-                _overlay.ShowProgress($"{mod.Id}  0%", 0);
-
-                var lastPercent = -1L;
-                var result = await _service.DownloadAndVerifyAsync(mod, tagDir, (received, total) =>
+                ApplyMod result;
+                if (item.IsFileMode)
                 {
-                    if (total <= 0)
+                    var changedFiles = item.FilesToDownload;
+                    _overlay.SetDetail(item.Reason == "missing"
+                        ? $"本地未安装该必需模组，正在自动安装（{changedFiles.Count}/{item.TotalFileCount} 个文件）。"
+                        : $"本地版本 {item.LocalVersion ?? "未知"}，增量更新 {changedFiles.Count} 个文件，其余文件保持不变。");
+                    _overlay.ShowProgress($"{mod.Id}  0%", 0);
+
+                    var lastPercent = -1L;
+                    var lastFileIndex = -1;
+                    result = await _service.DownloadModFilesAsync(mod, tagDir, changedFiles, (fileIndex, fileCount, fileName, received, total) =>
                     {
-                        _overlay.ShowProgress($"{mod.Id}  {FormatBytes(received)}", 0);
-                        return;
-                    }
-                    var percent = Math.Min(100.0, received * 100.0 / total);
-                    var whole = (long)percent;
-                    if (whole == lastPercent && received < total) return;
-                    lastPercent = whole;
-                    _overlay.ShowProgress(
-                        $"{mod.Id}  {FormatBytes(received)} / {FormatBytes(total)}  {percent:0}%",
-                        percent);
-                });
+                        if (fileIndex != lastFileIndex)
+                        {
+                            lastFileIndex = fileIndex;
+                            lastPercent = -1;
+                        }
+                        var displayName = Path.GetFileName(fileName);
+                        if (total <= 0)
+                        {
+                            _overlay.ShowProgress($"正在下载 {mod.Id} ({fileIndex}/{fileCount} 文件: {displayName}) {FormatBytes(received)}", 0);
+                            return;
+                        }
+                        var percent = Math.Min(100.0, received * 100.0 / total);
+                        var whole = (long)percent;
+                        if (whole == lastPercent && received < total) return;
+                        lastPercent = whole;
+                        _overlay.ShowProgress(
+                            $"正在下载 {mod.Id} ({fileIndex}/{fileCount} 文件: {displayName}) {percent:0}%",
+                            percent);
+                    });
+                }
+                else
+                {
+                    _overlay.SetDetail(item.Reason == "missing"
+                        ? "本地未安装该必需模组，正在自动安装。"
+                        : $"本地版本 {item.LocalVersion}，将更新到 {mod.Version}。");
+                    _overlay.ShowProgress($"{mod.Id}  0%", 0);
+
+                    var lastPercent = -1L;
+                    result = await _service.DownloadAndVerifyAsync(mod, tagDir, (received, total) =>
+                    {
+                        if (total <= 0)
+                        {
+                            _overlay.ShowProgress($"{mod.Id}  {FormatBytes(received)}", 0);
+                            return;
+                        }
+                        var percent = Math.Min(100.0, received * 100.0 / total);
+                        var whole = (long)percent;
+                        if (whole == lastPercent && received < total) return;
+                        lastPercent = whole;
+                        _overlay.ShowProgress(
+                            $"{mod.Id}  {FormatBytes(received)} / {FormatBytes(total)}  {percent:0}%",
+                            percent);
+                    });
+                }
                 downloaded.Add(result);
             }
 

@@ -49,6 +49,9 @@ internal sealed class ApplyMod
     [JsonPropertyName("version")]
     public string Version { get; set; } = "";
 
+    [JsonPropertyName("mode")]
+    public string Mode { get; set; } = "zip";
+
     [JsonPropertyName("archive_name")]
     public string ArchiveName { get; set; } = "";
 
@@ -63,4 +66,22 @@ internal sealed class ApplyMod
 
     [JsonPropertyName("preserve_files")]
     public List<string> PreserveFiles { get; set; } = new();
+
+    [JsonPropertyName("files")]
+    public List<ApplyFile> Files { get; set; } = new();
+}
+
+internal sealed class ApplyFile
+{
+    [JsonPropertyName("source_path")]
+    public string SourcePath { get; set; } = "";
+
+    [JsonPropertyName("relative_path")]
+    public string RelativePath { get; set; } = "";
+
+    [JsonPropertyName("sha256")]
+    public string Sha256 { get; set; } = "";
+
+    [JsonPropertyName("preserve_if_exists")]
+    public bool PreserveIfExists { get; set; }
 }

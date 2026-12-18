@@ -6,7 +6,8 @@ const fsp = fs.promises;
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const { loadConfig } = require('./config');
+const { loadConfig, isCosEnabled } = require('./config');
+const { createCosClient, ensureCosNoProxy } = require('./cos');
 const {
   SyncManager,
   buildHealth,
@@ -129,7 +130,32 @@ function readRequestBody(req, limit) {
   });
 }
 
-async function handleManifest(req, res, config) {
+function buildCosSignedManifest(manifest, { config, cosClient }) {
+  const clone = JSON.parse(JSON.stringify(manifest));
+  const base = String(config.publicBaseUrl || '').replace(/\/+$/, '');
+  const tag = typeof clone.release_tag === 'string' && clone.release_tag ? clone.release_tag : '';
+  const prefix = String(config.cosPrefix || 'assets').replace(/^\/+|\/+$/g, '');
+  const expiresSeconds = config.cosSignExpiresSeconds || 300;
+  const mods = Array.isArray(clone.mods) ? clone.mods : [];
+  for (const mod of mods) {
+    if (!mod || typeof mod !== 'object') continue;
+    if (Array.isArray(mod.files)) {
+      for (const file of mod.files) {
+        if (!file || typeof file !== 'object' || typeof file.asset_name !== 'string') continue;
+        const key = prefix ? `${prefix}/${tag}/${file.asset_name}` : `${tag}/${file.asset_name}`;
+        file.url = cosClient.signUrl({ method: 'GET', key, expiresSeconds });
+        file.fallback_url = `${base}/assets/${tag}/${file.asset_name}`;
+      }
+    } else if (typeof mod.archive_name === 'string') {
+      const key = prefix ? `${prefix}/${tag}/${mod.archive_name}` : `${tag}/${mod.archive_name}`;
+      mod.url = cosClient.signUrl({ method: 'GET', key, expiresSeconds });
+      mod.fallback_url = `${base}/assets/${tag}/${mod.archive_name}`;
+    }
+  }
+  return clone;
+}
+
+async function handleManifest(req, res, config, cosClient = null) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return methodNotAllowed(res, ['GET', 'HEAD']);
   }
@@ -144,6 +170,30 @@ async function handleManifest(req, res, config) {
       return sendJson(res, 404, { ok: false, error: 'manifest not available' });
     }
     throw err;
+  }
+
+  if (cosClient) {
+    let manifest;
+    try {
+      manifest = JSON.parse(bytes.toString('utf8'));
+    } catch {
+      throw new Error('cached manifest.json is not valid JSON');
+    }
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+      throw new Error('cached manifest.json must be a JSON object');
+    }
+    const signed = buildCosSignedManifest(manifest, { config, cosClient });
+    const payload = Buffer.from(`${JSON.stringify(signed, null, 2)}\n`, 'utf8');
+    const headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Length': payload.length,
+      'X-Content-Type-Options': 'nosniff',
+    };
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') res.end();
+    else res.end(payload);
+    return;
   }
 
   const etag = `"${crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 32)}"`;
@@ -416,7 +466,10 @@ async function handleHealth(req, res, config, manager) {
   return sendJson(res, status, health);
 }
 
-function createRequestHandler(config, manager, logger) {
+function createRequestHandler(config, manager, logger, cosClient = null) {
+  const effectiveCos = cosClient !== null && cosClient !== undefined
+    ? cosClient
+    : ((manager && manager.cosClient) || (isCosEnabled(config) ? createCosClient(config) : null));
   return async (req, res) => {
     try {
       const method = (req.method || 'GET').toUpperCase();
@@ -425,7 +478,7 @@ function createRequestHandler(config, manager, logger) {
       const pathname = url.pathname;
 
       if (pathname === '/health') return await handleHealth(req, res, config, manager);
-      if (pathname === '/manifest.json') return await handleManifest(req, res, config);
+      if (pathname === '/manifest.json') return await handleManifest(req, res, config, effectiveCos);
       if (pathname === '/assets' || pathname.startsWith('/assets/')) {
         return await handleAsset(req, res, config, url);
       }
@@ -446,8 +499,17 @@ function createRequestHandler(config, manager, logger) {
 
 function createUpdaterServer(config, options = {}) {
   const logger = options.logger || console;
-  const manager = options.manager || new SyncManager(config, { logger });
-  const handler = createRequestHandler(config, manager, logger);
+  let cosClient = options.cosClient;
+  if (cosClient === undefined) {
+    if (options.manager && options.manager.cosClient !== undefined) {
+      cosClient = options.manager.cosClient;
+    } else {
+      cosClient = isCosEnabled(config) ? createCosClient(config) : null;
+    }
+  }
+  if (cosClient) ensureCosNoProxy();
+  const manager = options.manager || new SyncManager(config, { logger, cosClient });
+  const handler = createRequestHandler(config, manager, logger, cosClient);
   const server = http.createServer((req, res) => {
     handler(req, res);
   });
@@ -537,6 +599,7 @@ function createUpdaterServer(config, options = {}) {
 }
 
 if (require.main === module) {
+  ensureCosNoProxy();
   let config;
   try {
     config = loadConfig(process.env);
@@ -550,7 +613,8 @@ if (require.main === module) {
     .then((address) => {
       console.log(
         `[updater] listening on http://${address.address}:${address.port} `
-        + `(data=${config.dataDir}, repo=${config.githubRepo}, interval=${config.syncIntervalMs}ms)`,
+        + `(data=${config.dataDir}, repo=${config.githubRepo}, interval=${config.syncIntervalMs}ms, `
+        + `cos=${config.cosEnabled ? `${config.cosBucket}/${config.cosPrefix}` : 'off'})`,
       );
     })
     .catch((err) => {
@@ -581,6 +645,7 @@ if (require.main === module) {
 module.exports = {
   ASSET_CACHE_CONTROL,
   MANIFEST_CACHE_CONTROL,
+  buildCosSignedManifest,
   createRequestHandler,
   createUpdaterServer,
   etagMatches,

@@ -207,6 +207,85 @@ function defaultMods() {
   ];
 }
 
+function makeFileReleaseSpec(tag, mods, options = {}) {
+  const channel = options.channel || 'beta';
+  const assets = {};
+  const manifestMods = mods.map((mod) => {
+    const files = (mod.files || []).map((file) => {
+      const assetName = file.assetName || `${mod.id}__${file.fileName}`;
+      const content = Buffer.isBuffer(file.content)
+        ? file.content
+        : Buffer.from(String(file.content), 'utf8');
+      assets[assetName] = content;
+      const defaultUrl = `https://github.com/owner/repo/releases/download/${tag}/${assetName}`;
+      const sourceUrl = file.url !== undefined ? file.url : defaultUrl;
+      const entry = {
+        asset_name: assetName,
+        file_name: file.fileName,
+        preserve_if_exists:
+          file.preserve_if_exists !== undefined ? file.preserve_if_exists : false,
+      };
+      if (!file.omitUrls) {
+        entry.url = sourceUrl;
+        entry.fallback_url = file.fallback_url !== undefined ? file.fallback_url : sourceUrl;
+        entry.github_url = file.github_url !== undefined ? file.github_url : sourceUrl;
+      }
+      if (!file.omitSize) {
+        entry.size = file.size !== undefined ? file.size : content.length;
+      }
+      if (!file.omitSha) {
+        entry.sha256 = file.sha256 !== undefined ? file.sha256 : sha256(content);
+      }
+      return entry;
+    });
+    return {
+      id: mod.id,
+      name: mod.name || mod.id,
+      version: mod.version,
+      required: mod.required !== undefined ? mod.required : true,
+      files,
+    };
+  });
+  const manifest = {
+    schema_version: 2,
+    channel,
+    release_tag: tag,
+    published_at: options.publishedAt || new Date().toISOString(),
+    min_game_version: options.minGameVersion || '0.115.0',
+    mods: manifestMods,
+  };
+  return { tag, manifest, assets, buffers: assets };
+}
+
+function defaultFileMods(tagSuffix = '') {
+  const suffix = tagSuffix ? `-${tagSuffix}` : '';
+  return [
+    {
+      id: 'GeoMod',
+      name: '磐契 · 钟离',
+      version: '0.10.8',
+      files: [
+        { fileName: 'GeoMod.dll', content: `geomod-dll${suffix}` },
+        { fileName: 'GeoMod.pck', content: `geomod-pck${suffix}` },
+        { fileName: 'GeoMod.json', content: `{"version":"0.10.8"${suffix ? `,"tag":"${suffix}"` : ''}}` },
+        { fileName: 'effects.json', content: '{"effects":true}', preserve_if_exists: true },
+        { fileName: '.geo-managed', content: 'managed-marker', preserve_if_exists: true },
+        { fileName: 'updater.json', content: '{"id":"GeoMod"}', preserve_if_exists: true },
+      ],
+    },
+    {
+      id: 'RaidenMod',
+      name: '一心净土 · 雷电影',
+      version: '0.7.1',
+      files: [
+        { fileName: 'RaidenMod.dll', content: `raiden-dll${suffix}` },
+        { fileName: 'RaidenMod.pck', content: `raiden-pck${suffix}` },
+        { fileName: 'RaidenMod.json', content: '{"version":"0.7.1"}' },
+      ],
+    },
+  ];
+}
+
 async function makeTempDir(prefix) {
   return fsp.mkdtemp(path.join(os.tmpdir(), prefix));
 }
@@ -216,7 +295,9 @@ function sleep(ms) {
 }
 
 module.exports = {
+  defaultFileMods,
   defaultMods,
+  makeFileReleaseSpec,
   makeReleaseSpec,
   makeTempDir,
   sha256,

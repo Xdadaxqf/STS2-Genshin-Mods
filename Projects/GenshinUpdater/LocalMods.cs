@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace GenshinUpdater;
@@ -128,5 +129,44 @@ internal static class LocalMods
             Entry.Log($"could not read {metaPath}: {ex.Message}");
         }
         return info;
+    }
+
+    public static string? ResolveModFilePath(string modsDir, string id, string relativePath)
+    {
+        try
+        {
+            var modDir = Path.GetFullPath(Path.Combine(modsDir, id));
+            var full = Path.GetFullPath(Path.Combine(modDir, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var prefix = modDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? full : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static string ComputeFileSha256(string path)
+    {
+        using var stream = File.OpenRead(path);
+        using var sha = SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(stream)).ToLowerInvariant();
+    }
+
+    public static bool FileMatches(string path, long expectedSize, string expectedSha256)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists) return false;
+            if (expectedSize > 0 && info.Length != expectedSize) return false;
+            var hash = ComputeFileSha256(path);
+            return string.Equals(hash, expectedSha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            Entry.Log($"could not verify local file {path}: {ex.Message}");
+            return false;
+        }
     }
 }

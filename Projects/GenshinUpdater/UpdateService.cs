@@ -167,6 +167,129 @@ internal sealed class UpdateService
         throw new UpdaterException($"下载 {mod.Id} {mod.Version} 失败。\n" + string.Join("\n", errors));
     }
 
+    public async Task<ApplyMod> DownloadModFilesAsync(
+        ManifestMod mod,
+        string tagDir,
+        IReadOnlyList<ManifestFile> files,
+        Action<int, int, string, long, long>? onProgress)
+    {
+        var modStageDir = Path.Combine(tagDir, mod.Id);
+        Directory.CreateDirectory(modStageDir);
+        var appliedFiles = new List<ApplyFile>(files.Count);
+        for (var i = 0; i < files.Count; i++)
+        {
+            var file = files[i];
+            var destination = ResolveStagedPath(modStageDir, file.Path)
+                ?? throw new UpdaterException($"{mod.Id} 的文件路径越界：{file.Path}");
+            var parent = Path.GetDirectoryName(destination);
+            if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+
+            if (await MatchesFileAsync(destination, file.Size, file.Sha256))
+            {
+                Entry.Log($"reusing verified file {mod.Id}/{file.Path}");
+                onProgress?.Invoke(i + 1, files.Count, file.Path, file.Size, file.Size);
+            }
+            else
+            {
+                await DownloadSingleFileAsync(mod, file, destination, i + 1, files.Count, onProgress);
+            }
+
+            appliedFiles.Add(new ApplyFile
+            {
+                SourcePath = destination,
+                RelativePath = file.Path,
+                Sha256 = file.Sha256,
+                PreserveIfExists = mod.IsPreserved(file)
+            });
+        }
+
+        return new ApplyMod
+        {
+            Id = mod.Id,
+            Version = mod.Version,
+            Mode = "files",
+            TargetDir = Path.Combine(_modsDir, mod.Id),
+            PreserveFiles = mod.PreserveFiles?.ToList() ?? new List<string>(),
+            Files = appliedFiles
+        };
+    }
+
+    async Task DownloadSingleFileAsync(
+        ManifestMod mod,
+        ManifestFile file,
+        string destination,
+        int fileIndex,
+        int fileCount,
+        Action<int, int, string, long, long>? onProgress)
+    {
+        var urls = new List<string>();
+        foreach (var candidate in new[] { file.Url, file.FallbackUrl, file.GithubUrl })
+        {
+            if (!string.IsNullOrWhiteSpace(candidate) &&
+                !urls.Contains(candidate, StringComparer.OrdinalIgnoreCase))
+            {
+                urls.Add(candidate);
+            }
+        }
+        if (urls.Count == 0) throw new UpdaterException($"{mod.Id} 文件 {file.Path} 缺少有效的下载地址。");
+
+        var errors = new List<string>();
+        var partPath = destination + ".part";
+        using var handler = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = true };
+        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(_config.RequestTimeoutSeconds) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("GenshinUpdater/" + Entry.Version);
+
+        foreach (var url in urls)
+        {
+            try
+            {
+                DeleteQuietly(partPath);
+                Entry.Log($"downloading file {mod.Id}/{file.Path}: {url}");
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
+                var total = response.Content.Headers.ContentLength ?? file.Size;
+                long received;
+                await using (var source = await response.Content.ReadAsStreamAsync())
+                await using (var target = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+                {
+                    var buffer = new byte[81920];
+                    received = 0;
+                    var lastTick = System.Environment.TickCount;
+                    int read;
+                    while ((read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
+                    {
+                        await target.WriteAsync(buffer.AsMemory(0, read));
+                        received += read;
+                        var now = System.Environment.TickCount;
+                        if (now - lastTick >= 100 || (total > 0 && received >= total))
+                        {
+                            lastTick = now;
+                            onProgress?.Invoke(fileIndex, fileCount, file.Path, received, total);
+                        }
+                    }
+                    await target.FlushAsync();
+                }
+                onProgress?.Invoke(fileIndex, fileCount, file.Path, received, total);
+                if (file.Size > 0 && received != file.Size)
+                    throw new IOException($"文件大小不匹配：期望 {file.Size}，实际 {received}");
+                var actualHash = await ComputeSha256Async(partPath);
+                if (!string.Equals(actualHash, file.Sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"SHA-256 校验失败：期望 {file.Sha256}，实际 {actualHash}");
+                File.Move(partPath, destination, true);
+                Entry.Log($"downloaded and verified file {mod.Id}/{file.Path} ({received} bytes)");
+                return;
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{url}: {ex.Message}");
+                Entry.Log($"file download failed for {mod.Id}/{file.Path} ({url}): {ex.Message}");
+                DeleteQuietly(partPath);
+            }
+        }
+        throw new UpdaterException($"下载 {mod.Id} 文件 {file.Path} 失败。\n" + string.Join("\n", errors));
+    }
+
     public string WriteApplyPlan(UpdaterManifest manifest, string tagDir, List<ApplyMod> mods, int gamePid)
     {
         Directory.CreateDirectory(_stagingDir);
@@ -245,12 +368,45 @@ internal sealed class UpdateService
         {
             Id = mod.Id,
             Version = mod.Version,
+            Mode = "zip",
             ArchiveName = mod.ArchiveName,
             ArchivePath = archivePath,
             Sha256 = mod.Sha256,
             TargetDir = Path.Combine(_modsDir, mod.Id),
             PreserveFiles = mod.PreserveFiles?.ToList() ?? new List<string>()
         };
+    }
+
+    static string? ResolveStagedPath(string stageDir, string relativePath)
+    {
+        try
+        {
+            var root = Path.GetFullPath(stageDir);
+            var full = Path.GetFullPath(Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? full : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    async Task<bool> MatchesFileAsync(string path, long expectedSize, string expectedSha256)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            if (!info.Exists) return false;
+            if (expectedSize > 0 && info.Length != expectedSize) return false;
+            var hash = await ComputeSha256Async(path);
+            return string.Equals(hash, expectedSha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            Entry.Log($"could not verify cached file {path}: {ex.Message}");
+            return false;
+        }
     }
 
     async Task<bool> MatchesAsync(string path, ManifestMod mod)

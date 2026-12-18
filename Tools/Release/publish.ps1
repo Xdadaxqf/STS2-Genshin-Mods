@@ -4,9 +4,10 @@
 One-click release builder for GeoMod / RaidenMod / GenshinUpdater.
 
 .DESCRIPTION
-Builds (optional), validates versions, packages top-level "<ModId>/" ZIPs,
-computes SHA-256/size, generates manifest.json per docs/UPDATER_DESIGN.md,
-and publishes the release + assets to GitHub Release via gh CLI.
+Builds (optional), validates versions, packages assets (schema_version 2
+file-level assets by default, or schema_version 1 top-level "<ModId>/" ZIPs),
+computes SHA-256/size, generates manifest.json, and publishes the release +
+assets to GitHub Release via gh CLI.
 
 .EXAMPLE
 ./Tools/Release/publish.ps1 -Channel beta
@@ -21,9 +22,11 @@ param(
   [string]$Tag = '',
   [string]$Repo = 'Xdadaxqf/STS2-Genshin-Mods',
   [string]$PublicBaseUrl = 'https://sts2.zcsb.ltd',
+  [ValidateSet('1', '2')]
+  [string]$SchemaVersion = '2',
   [string]$OutputDir = '',
-  [string]$GameDir = 'F:\SteamLibrary\steamapps\common\Slay the Spire 2',
-  [string]$RitsuDir = '',
+  [string]$GameDir = 'E:\Steam\steamapps\common\Slay the Spire 2',
+  [string]$RitsuDir = 'E:\Steam\steamapps\workshop\content\2868840\3747602295',
   [string[]]$Mods,
   [string]$UpdaterDir = '',
   [string]$StagingRoot = '',
@@ -112,6 +115,11 @@ function Get-PreserveFiles {
     'GenshinUpdater' { return @('updater.json') }
     default { throw "Unsupported mod: $ModId" }
   }
+}
+
+function Test-PreserveIfExists {
+  param([string]$FileName)
+  return (@('effects.json', '.geo-managed', 'updater.json') -contains $FileName)
 }
 
 function Read-ModJsonFile {
@@ -495,8 +503,9 @@ if (-not $SkipChecks) {
 }
 
 # ---------------------------------------------------------------------------
-# 4. Package ZIPs, compute hashes and generate manifest.json
+# 4. Package assets, compute hashes and generate manifest.json
 # ---------------------------------------------------------------------------
+$SchemaVersionInt = [int]$SchemaVersion
 $manifestMods = New-Object System.Collections.ArrayList
 $uploadAssets = New-Object System.Collections.ArrayList
 
@@ -507,34 +516,70 @@ foreach ($meta in $modInfos) {
   $files = Resolve-ArtifactFiles -ModId $modId -ProjectDir $projectDir -Names $fileNames
   Test-StagedModJson -ModId $modId -JsonPath $files["$ModId.json"] -ExpectedVersion $meta.Version
 
-  $archiveName = "{0}-{1}.zip" -f $modId, $meta.Version
-  $zipPath = Join-Path $assetsDir $archiveName
-  New-ModZip -ZipPath $zipPath -ModId $modId -FileNames $fileNames -FileMap $files
-  Test-ModZip -ZipPath $zipPath -ModId $modId -FileNames $fileNames
+  if ($SchemaVersionInt -eq 2) {
+    $fileEntries = New-Object System.Collections.ArrayList
+    foreach ($name in $fileNames) {
+      $sourcePath = $files[$name]
+      $assetName = "{0}__{1}" -f $modId, $name
+      $destPath = Join-Path $assetsDir $assetName
+      Copy-Item -LiteralPath $sourcePath -Destination $destPath -Force
 
-  $size = (Get-Item -LiteralPath $zipPath).Length
-  $hash = Get-Sha256Hex -Path $zipPath
-  $preserveFiles = @(Get-PreserveFiles -ModId $modId)
-  $entry = [ordered]@{
-    id = $modId
-    name = $meta.Name
-    version = $meta.Version
-    required = $true
-    archive_name = $archiveName
-    url = "{0}/assets/{1}/{2}" -f $PublicBaseUrl, $Tag, $archiveName
-    fallback_url = "https://github.com/{0}/releases/download/{1}/{2}" -f $Repo, $Tag, $archiveName
-    size = [int64]$size
-    sha256 = $hash
-    preserve_files = [string[]]$preserveFiles
+      $size = (Get-Item -LiteralPath $destPath).Length
+      $hash = Get-Sha256Hex -Path $destPath
+      $preserveIfExists = [bool](Test-PreserveIfExists -FileName $name)
+      $githubUrl = "https://github.com/{0}/releases/download/{1}/{2}" -f $Repo, $Tag, $assetName
+      $fileEntry = [ordered]@{
+        asset_name = $assetName
+        file_name = $name
+        url = "{0}/assets/{1}/{2}" -f $PublicBaseUrl, $Tag, $assetName
+        fallback_url = $githubUrl
+        github_url = $githubUrl
+        size = [int64]$size
+        sha256 = $hash
+        preserve_if_exists = $preserveIfExists
+      }
+      [void]$fileEntries.Add($fileEntry)
+      [void]$uploadAssets.Add($destPath)
+      Write-Host ("[publish] Packed {0} ({1} bytes, sha256 {2})" -f $assetName, $size, $hash)
+    }
+    $entry = [ordered]@{
+      id = $modId
+      name = $meta.Name
+      version = $meta.Version
+      required = $true
+      files = [object[]]$fileEntries.ToArray()
+    }
+    [void]$manifestMods.Add($entry)
+  } else {
+    $archiveName = "{0}-{1}.zip" -f $modId, $meta.Version
+    $zipPath = Join-Path $assetsDir $archiveName
+    New-ModZip -ZipPath $zipPath -ModId $modId -FileNames $fileNames -FileMap $files
+    Test-ModZip -ZipPath $zipPath -ModId $modId -FileNames $fileNames
+
+    $size = (Get-Item -LiteralPath $zipPath).Length
+    $hash = Get-Sha256Hex -Path $zipPath
+    $preserveFiles = @(Get-PreserveFiles -ModId $modId)
+    $entry = [ordered]@{
+      id = $modId
+      name = $meta.Name
+      version = $meta.Version
+      required = $true
+      archive_name = $archiveName
+      url = "{0}/assets/{1}/{2}" -f $PublicBaseUrl, $Tag, $archiveName
+      fallback_url = "https://github.com/{0}/releases/download/{1}/{2}" -f $Repo, $Tag, $archiveName
+      size = [int64]$size
+      sha256 = $hash
+      preserve_files = [string[]]$preserveFiles
+    }
+    [void]$manifestMods.Add($entry)
+    [void]$uploadAssets.Add($zipPath)
+    Write-Host ("[publish] Packed {0} ({1} bytes, sha256 {2})" -f $archiveName, $size, $hash)
   }
-  [void]$manifestMods.Add($entry)
-  [void]$uploadAssets.Add($zipPath)
-  Write-Host ("[publish] Packed {0} ({1} bytes, sha256 {2})" -f $archiveName, $size, $hash)
 }
 
 $publishedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 $manifestObject = [ordered]@{
-  schema_version = 1
+  schema_version = $SchemaVersionInt
   channel = $Channel
   release_tag = $Tag
   published_at = $publishedAt
@@ -549,24 +594,49 @@ $manifestPath = Join-Path $releaseDir 'manifest.json'
   (New-Object System.Text.UTF8Encoding($false))
 )
 
-# Self-verify the generated manifest against the produced ZIP files.
+# Self-verify the generated manifest against the produced asset files.
 $parsedManifest = Read-ModJsonFile -JsonPath $manifestPath
-if ([int]$parsedManifest.schema_version -ne 1) { throw 'Generated manifest has invalid schema_version.' }
+if ([int]$parsedManifest.schema_version -ne $SchemaVersionInt) { throw 'Generated manifest has invalid schema_version.' }
 if ([string]$parsedManifest.release_tag -ne $Tag) { throw 'Generated manifest has invalid release_tag.' }
 if (@($parsedManifest.mods).Count -ne $modInfos.Count) { throw 'Generated manifest mod count mismatch.' }
-foreach ($modEntry in @($parsedManifest.mods)) {
-  $archiveName = [string]$modEntry.archive_name
-  $zipPath = Join-Path $assetsDir $archiveName
-  if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
-    throw "Manifest references missing archive: $archiveName"
+if ($SchemaVersionInt -eq 2) {
+  foreach ($modEntry in @($parsedManifest.mods)) {
+    $modFiles = @($modEntry.files)
+    if ($modFiles.Count -eq 0) { throw "Manifest mod $($modEntry.id) has no files." }
+    foreach ($fileEntry in $modFiles) {
+      $assetName = [string]$fileEntry.asset_name
+      $assetPath = Join-Path $assetsDir $assetName
+      if (-not (Test-Path -LiteralPath $assetPath -PathType Leaf)) {
+        throw "Manifest references missing asset: $assetName"
+      }
+      $actualSize = (Get-Item -LiteralPath $assetPath).Length
+      if ($actualSize -ne [int64]$fileEntry.size) {
+        throw "Manifest size mismatch for ${assetName}: manifest=$($fileEntry.size), file=$actualSize"
+      }
+      $actualHash = Get-Sha256Hex -Path $assetPath
+      if ($actualHash -ne [string]$fileEntry.sha256) {
+        throw "Manifest sha256 mismatch for $assetName"
+      }
+      if ($null -eq $fileEntry.preserve_if_exists) {
+        throw "Manifest file $assetName is missing preserve_if_exists."
+      }
+    }
   }
-  $actualSize = (Get-Item -LiteralPath $zipPath).Length
-  if ($actualSize -ne [int64]$modEntry.size) {
-    throw "Manifest size mismatch for ${archiveName}: manifest=$($modEntry.size), file=$actualSize"
-  }
-  $actualHash = Get-Sha256Hex -Path $zipPath
-  if ($actualHash -ne [string]$modEntry.sha256) {
-    throw "Manifest sha256 mismatch for $archiveName"
+} else {
+  foreach ($modEntry in @($parsedManifest.mods)) {
+    $archiveName = [string]$modEntry.archive_name
+    $zipPath = Join-Path $assetsDir $archiveName
+    if (-not (Test-Path -LiteralPath $zipPath -PathType Leaf)) {
+      throw "Manifest references missing archive: $archiveName"
+    }
+    $actualSize = (Get-Item -LiteralPath $zipPath).Length
+    if ($actualSize -ne [int64]$modEntry.size) {
+      throw "Manifest size mismatch for ${archiveName}: manifest=$($modEntry.size), file=$actualSize"
+    }
+    $actualHash = Get-Sha256Hex -Path $zipPath
+    if ($actualHash -ne [string]$modEntry.sha256) {
+      throw "Manifest sha256 mismatch for $archiveName"
+    }
   }
 }
 
@@ -590,10 +660,20 @@ if (-not [string]::IsNullOrWhiteSpace($NotesFile)) {
   $lines += "Channel: $Channel"
   $lines += "Published at: $publishedAt"
   $lines += ""
-  $lines += "| Mod | Version | Archive | Size | SHA-256 |"
-  $lines += "|---|---|---|---|---|"
-  foreach ($modEntry in @($parsedManifest.mods)) {
-    $lines += ("| {0} | {1} | {2} | {3} | {4} |" -f $modEntry.id, $modEntry.version, $modEntry.archive_name, $modEntry.size, $modEntry.sha256)
+  if ($SchemaVersionInt -eq 2) {
+    $lines += "| Mod | Version | File | Size | SHA-256 |"
+    $lines += "|---|---|---|---|---|"
+    foreach ($modEntry in @($parsedManifest.mods)) {
+      foreach ($fileEntry in @($modEntry.files)) {
+        $lines += ("| {0} | {1} | {2} | {3} | {4} |" -f $modEntry.id, $modEntry.version, $fileEntry.asset_name, $fileEntry.size, $fileEntry.sha256)
+      }
+    }
+  } else {
+    $lines += "| Mod | Version | Archive | Size | SHA-256 |"
+    $lines += "|---|---|---|---|---|"
+    foreach ($modEntry in @($parsedManifest.mods)) {
+      $lines += ("| {0} | {1} | {2} | {3} | {4} |" -f $modEntry.id, $modEntry.version, $modEntry.archive_name, $modEntry.size, $modEntry.sha256)
+    }
   }
   $notesText = ($lines -join "`n")
 }

@@ -20,6 +20,15 @@ const DEFAULTS = Object.freeze({
   downloadTimeoutMs: 120000,
   maxManifestBytes: 1024 * 1024,
   maxWebhookBytes: 1024 * 1024,
+  cosBucket: '',
+  cosRegion: '',
+  cosSecretId: '',
+  cosSecretKey: '',
+  cosPrefix: 'assets',
+  cosSignExpiresSeconds: 300,
+  cosInternalUpload: false,
+  cosEndpoint: '',
+  cosInternalEndpoint: '',
 });
 
 function trimTrailingSlash(value) {
@@ -39,10 +48,39 @@ function parseInteger(value, name, min, max) {
 }
 
 function parseBoolean(value, name) {
+  if (typeof value === 'boolean') return value;
   const raw = String(value).trim().toLowerCase();
   if (['1', 'true', 'yes', 'on'].includes(raw)) return true;
   if (['0', 'false', 'no', 'off'].includes(raw)) return false;
   throw new Error(`${name} must be a boolean (1/0/true/false/yes/no/on/off)`);
+}
+
+function normalizeCosPrefix(value) {
+  const raw = String(value === undefined || value === null ? '' : value)
+    .trim()
+    .replace(/^\/+|\/+$/g, '');
+  if (raw === '') return DEFAULTS.cosPrefix;
+  const segments = raw.split('/');
+  for (const segment of segments) {
+    if (
+      segment === ''
+      || segment === '.'
+      || segment === '..'
+      || !/^[A-Za-z0-9._-]+$/.test(segment)
+    ) {
+      throw new Error(`COS_PREFIX is invalid: ${value}`);
+    }
+  }
+  return segments.join('/');
+}
+
+function validateCosName(value, name) {
+  const trimmed = String(value === undefined || value === null ? '' : value).trim();
+  if (trimmed === '') return '';
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]*$/.test(trimmed)) {
+    throw new Error(`${name} is invalid`);
+  }
+  return trimmed;
 }
 
 function validateRepo(value) {
@@ -64,6 +102,16 @@ function validateHttpUrl(value, name) {
     throw new Error(`${name} must use http or https`);
   }
   return trimTrailingSlash(parsed.toString());
+}
+
+function isCosEnabled(config) {
+  return Boolean(
+    config
+    && config.cosBucket
+    && config.cosRegion
+    && config.cosSecretId
+    && config.cosSecretKey,
+  );
 }
 
 function loadConfig(env = process.env, overrides = {}) {
@@ -90,6 +138,23 @@ function loadConfig(env = process.env, overrides = {}) {
     downloadTimeoutMs: parseInteger(get('DOWNLOAD_TIMEOUT_MS', DEFAULTS.downloadTimeoutMs), 'DOWNLOAD_TIMEOUT_MS', 1, 2147483647),
     maxManifestBytes: parseInteger(get('MAX_MANIFEST_BYTES', DEFAULTS.maxManifestBytes), 'MAX_MANIFEST_BYTES', 1, 2147483647),
     maxWebhookBytes: parseInteger(get('MAX_WEBHOOK_BYTES', DEFAULTS.maxWebhookBytes), 'MAX_WEBHOOK_BYTES', 1, 2147483647),
+    cosBucket: validateCosName(get('COS_BUCKET', DEFAULTS.cosBucket), 'COS_BUCKET'),
+    cosRegion: validateCosName(get('COS_REGION', DEFAULTS.cosRegion), 'COS_REGION'),
+    cosSecretId: String(get('COS_SECRET_ID', DEFAULTS.cosSecretId)).trim(),
+    cosSecretKey: String(get('COS_SECRET_KEY', DEFAULTS.cosSecretKey)).trim(),
+    cosPrefix: normalizeCosPrefix(get('COS_PREFIX', DEFAULTS.cosPrefix)),
+    cosSignExpiresSeconds: parseInteger(
+      get('COS_SIGN_EXPIRES_SECONDS', DEFAULTS.cosSignExpiresSeconds),
+      'COS_SIGN_EXPIRES_SECONDS',
+      1,
+      604800,
+    ),
+    cosInternalUpload: parseBoolean(
+      get('COS_INTERNAL_UPLOAD', DEFAULTS.cosInternalUpload),
+      'COS_INTERNAL_UPLOAD',
+    ),
+    cosEndpoint: String(get('COS_ENDPOINT', DEFAULTS.cosEndpoint)),
+    cosInternalEndpoint: String(get('COS_INTERNAL_ENDPOINT', DEFAULTS.cosInternalEndpoint)),
   };
 
   for (const [key, value] of Object.entries(overrides)) {
@@ -102,7 +167,42 @@ function loadConfig(env = process.env, overrides = {}) {
   config.publicBaseUrl = trimTrailingSlash(validateHttpUrl(config.publicBaseUrl, 'PUBLIC_BASE_URL'));
   config.githubApiBase = trimTrailingSlash(validateHttpUrl(config.githubApiBase, 'GITHUB_API_BASE'));
 
+  config.cosBucket = validateCosName(config.cosBucket, 'COS_BUCKET');
+  config.cosRegion = validateCosName(config.cosRegion, 'COS_REGION');
+  config.cosSecretId = String(config.cosSecretId === undefined || config.cosSecretId === null ? '' : config.cosSecretId).trim();
+  config.cosSecretKey = String(config.cosSecretKey === undefined || config.cosSecretKey === null ? '' : config.cosSecretKey).trim();
+  config.cosPrefix = normalizeCosPrefix(config.cosPrefix);
+  if (typeof config.cosSignExpiresSeconds !== 'number' || !Number.isSafeInteger(config.cosSignExpiresSeconds)
+    || config.cosSignExpiresSeconds < 1 || config.cosSignExpiresSeconds > 604800) {
+    config.cosSignExpiresSeconds = parseInteger(
+      config.cosSignExpiresSeconds,
+      'COS_SIGN_EXPIRES_SECONDS',
+      1,
+      604800,
+    );
+  }
+  if (typeof config.cosInternalUpload !== 'boolean') {
+    config.cosInternalUpload = parseBoolean(config.cosInternalUpload, 'COS_INTERNAL_UPLOAD');
+  }
+  config.cosEndpoint = config.cosEndpoint
+    ? trimTrailingSlash(validateHttpUrl(config.cosEndpoint, 'COS_ENDPOINT'))
+    : '';
+  config.cosInternalEndpoint = config.cosInternalEndpoint
+    ? trimTrailingSlash(validateHttpUrl(config.cosInternalEndpoint, 'COS_INTERNAL_ENDPOINT'))
+    : '';
+
+  if (config.cosBucket) {
+    const missing = [];
+    if (!config.cosRegion) missing.push('COS_REGION');
+    if (!config.cosSecretId) missing.push('COS_SECRET_ID');
+    if (!config.cosSecretKey) missing.push('COS_SECRET_KEY');
+    if (missing.length > 0) {
+      throw new Error(`COS_BUCKET is set but ${missing.join(', ')} ${missing.length > 1 ? 'are' : 'is'} missing`);
+    }
+  }
+  config.cosEnabled = isCosEnabled(config);
+
   return config;
 }
 
-module.exports = { DEFAULTS, loadConfig };
+module.exports = { DEFAULTS, isCosEnabled, loadConfig };

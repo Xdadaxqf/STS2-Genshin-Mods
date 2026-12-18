@@ -7,6 +7,9 @@ const crypto = require('node:crypto');
 const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 
+const { isCosEnabled } = require('./config');
+const { createCosClient, guessContentType } = require('./cos');
+
 const SAFE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const SHA256_RE = /^[0-9a-fA-F]{64}$/;
 const USER_AGENT = 'GenshinUpdaterRelay/1.0';
@@ -346,7 +349,7 @@ function validateSourceManifest(manifest, tag) {
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
     throw new SyncError('manifest.json must be a JSON object');
   }
-  if (manifest.schema_version !== 1) {
+  if (manifest.schema_version !== 1 && manifest.schema_version !== 2) {
     throw new SyncError(`unsupported manifest schema_version: ${manifest.schema_version}`);
   }
   if (typeof manifest.channel !== 'string' || manifest.channel.trim() === '') {
@@ -368,7 +371,7 @@ function validateSourceManifest(manifest, tag) {
   }
 
   const ids = new Set();
-  const archiveNames = new Set();
+  const assetNames = new Set(['manifest.json']);
   manifest.mods.forEach((mod, index) => {
     const where = `mods[${index}]`;
     if (!mod || typeof mod !== 'object' || Array.isArray(mod)) {
@@ -383,25 +386,11 @@ function validateSourceManifest(manifest, tag) {
     }
     if (!isSafeName(mod.version)) throw new SyncError(`${where}.version is invalid`);
     if (typeof mod.required !== 'boolean') throw new SyncError(`${where}.required must be a boolean`);
-    if (!isSafeName(mod.archive_name) || mod.archive_name === 'manifest.json') {
-      throw new SyncError(`${where}.archive_name is invalid`);
-    }
-    if (archiveNames.has(mod.archive_name)) {
-      throw new SyncError(`${where}.archive_name is duplicated: ${mod.archive_name}`);
-    }
-    archiveNames.add(mod.archive_name);
-
     if (mod.url !== undefined && typeof mod.url !== 'string') {
       throw new SyncError(`${where}.url must be a string`);
     }
     if (mod.fallback_url !== undefined && typeof mod.fallback_url !== 'string') {
       throw new SyncError(`${where}.fallback_url must be a string`);
-    }
-    if (!Number.isSafeInteger(mod.size) || mod.size < 0) {
-      throw new SyncError(`${where}.size must be a non-negative integer`);
-    }
-    if (typeof mod.sha256 !== 'string' || !SHA256_RE.test(mod.sha256)) {
-      throw new SyncError(`${where}.sha256 must be a 64-character hex string`);
     }
     if (mod.preserve_files !== undefined) {
       if (!Array.isArray(mod.preserve_files)) {
@@ -413,13 +402,135 @@ function validateSourceManifest(manifest, tag) {
         }
       }
     }
+
+    const hasFiles = Array.isArray(mod.files);
+    if (manifest.schema_version === 2 && !hasFiles) {
+      throw new SyncError(`${where}.files must be a non-empty array for schema_version 2`);
+    }
+
+    if (hasFiles) {
+      if (mod.files.length === 0) {
+        throw new SyncError(`${where}.files must be a non-empty array`);
+      }
+      mod.files.forEach((file, fileIndex) => {
+        const fw = `${where}.files[${fileIndex}]`;
+        if (!file || typeof file !== 'object' || Array.isArray(file)) {
+          throw new SyncError(`${fw} must be an object`);
+        }
+        if (!isSafeName(file.asset_name) || file.asset_name === 'manifest.json') {
+          throw new SyncError(`${fw}.asset_name is invalid`);
+        }
+        if (assetNames.has(file.asset_name)) {
+          throw new SyncError(`${fw}.asset_name is duplicated: ${file.asset_name}`);
+        }
+        assetNames.add(file.asset_name);
+        if (file.file_name !== undefined && !isSafePreserveName(file.file_name)) {
+          throw new SyncError(`${fw}.file_name is invalid`);
+        }
+        if (file.url !== undefined && typeof file.url !== 'string') {
+          throw new SyncError(`${fw}.url must be a string`);
+        }
+        if (file.fallback_url !== undefined && typeof file.fallback_url !== 'string') {
+          throw new SyncError(`${fw}.fallback_url must be a string`);
+        }
+        if (file.github_url !== undefined && typeof file.github_url !== 'string') {
+          throw new SyncError(`${fw}.github_url must be a string`);
+        }
+        if (!Number.isSafeInteger(file.size) || file.size < 0) {
+          throw new SyncError(`${fw}.size must be a non-negative integer`);
+        }
+        if (typeof file.sha256 !== 'string' || !SHA256_RE.test(file.sha256)) {
+          throw new SyncError(`${fw}.sha256 must be a 64-character hex string`);
+        }
+        if (file.preserve_if_exists !== undefined && typeof file.preserve_if_exists !== 'boolean') {
+          throw new SyncError(`${fw}.preserve_if_exists must be a boolean`);
+        }
+      });
+    } else {
+      if (!isSafeName(mod.archive_name) || mod.archive_name === 'manifest.json') {
+        throw new SyncError(`${where}.archive_name is invalid`);
+      }
+      if (assetNames.has(mod.archive_name)) {
+        throw new SyncError(`${where}.archive_name is duplicated: ${mod.archive_name}`);
+      }
+      assetNames.add(mod.archive_name);
+
+      if (!Number.isSafeInteger(mod.size) || mod.size < 0) {
+        throw new SyncError(`${where}.size must be a non-negative integer`);
+      }
+      if (typeof mod.sha256 !== 'string' || !SHA256_RE.test(mod.sha256)) {
+        throw new SyncError(`${where}.sha256 must be a 64-character hex string`);
+      }
+    }
   });
   return manifest;
+}
+
+function collectManifestAssets(manifest) {
+  const items = [];
+  for (const mod of manifest.mods) {
+    if (Array.isArray(mod.files)) {
+      for (const file of mod.files) {
+        items.push({
+          id: mod.id,
+          kind: 'file',
+          asset_name: file.asset_name,
+          file_name: file.file_name,
+          size: file.size,
+          sha256: String(file.sha256).toLowerCase(),
+        });
+      }
+    } else {
+      items.push({
+        id: mod.id,
+        kind: 'archive',
+        archive_name: mod.archive_name,
+        asset_name: mod.archive_name,
+        size: mod.size,
+        sha256: String(mod.sha256).toLowerCase(),
+      });
+    }
+  }
+  return items;
 }
 
 function buildServedManifest(sourceManifest, { tag, publicBaseUrl, release }) {
   const base = trimTrailingSlash(publicBaseUrl);
   const mods = sourceManifest.mods.map((mod) => {
+    if (Array.isArray(mod.files)) {
+      const files = mod.files.map((file) => {
+        const asset = findAsset(release, file.asset_name);
+        let githubUrl = typeof file.github_url === 'string' ? file.github_url.trim() : '';
+        if (!githubUrl && typeof file.fallback_url === 'string') githubUrl = file.fallback_url.trim();
+        if (!githubUrl && asset) githubUrl = chooseAssetUrl(asset, { githubToken: '' });
+        if (!githubUrl) {
+          throw new SyncError(
+            `mod ${mod.id} file ${file.asset_name}: missing github_url and asset download URL`,
+          );
+        }
+        const servedFile = {
+          asset_name: file.asset_name,
+          url: `${base}/assets/${tag}/${file.asset_name}`,
+          fallback_url: githubUrl,
+          github_url: githubUrl,
+          size: file.size,
+          sha256: file.sha256.toLowerCase(),
+          preserve_if_exists: file.preserve_if_exists === true,
+        };
+        if (file.file_name !== undefined) servedFile.file_name = file.file_name;
+        return servedFile;
+      });
+      const servedMod = {
+        id: mod.id,
+        name: mod.name,
+        version: mod.version,
+        required: mod.required,
+        files,
+      };
+      if (Array.isArray(mod.preserve_files)) servedMod.preserve_files = mod.preserve_files.slice();
+      return servedMod;
+    }
+
     const asset = findAsset(release, mod.archive_name);
     let fallback = typeof mod.fallback_url === 'string' ? mod.fallback_url.trim() : '';
     if (!fallback && asset) fallback = chooseAssetUrl(asset, { githubToken: '' });
@@ -440,7 +551,7 @@ function buildServedManifest(sourceManifest, { tag, publicBaseUrl, release }) {
     };
   });
   return {
-    schema_version: 1,
+    schema_version: sourceManifest.schema_version,
     channel: sourceManifest.channel,
     release_tag: tag,
     published_at: sourceManifest.published_at,
@@ -451,13 +562,18 @@ function buildServedManifest(sourceManifest, { tag, publicBaseUrl, release }) {
 
 function computeFingerprint(config, tag, manifestBytes, sourceManifest, release) {
   const hash = crypto.createHash('sha256');
-  hash.update(`v1\0${trimTrailingSlash(config.publicBaseUrl)}\0${tag}\0`);
+  const cosPart = isCosEnabled(config)
+    ? `${config.cosBucket}/${config.cosPrefix || 'assets'}/${config.cosInternalUpload ? 'internal' : 'public'}`
+    : '';
+  hash.update(
+    `v${sourceManifest.schema_version}\0${trimTrailingSlash(config.publicBaseUrl)}\0${tag}\0${cosPart}\0`,
+  );
   hash.update(manifestBytes);
   hash.update('\0');
-  for (const mod of sourceManifest.mods) {
-    const asset = findAsset(release, mod.archive_name);
+  for (const item of collectManifestAssets(sourceManifest)) {
+    const asset = findAsset(release, item.asset_name);
     hash.update(
-      `${mod.id}\0${mod.archive_name}\0${mod.sha256.toLowerCase()}\0${mod.size}\0${
+      `${item.id}\0${item.asset_name}\0${item.sha256}\0${item.size}\0${
         asset && asset.id !== undefined ? asset.id : ''
       }\0${asset && asset.updated_at ? asset.updated_at : ''}\0`,
     );
@@ -472,28 +588,43 @@ async function canSkipSync(config, fingerprint, tag, sourceManifest, previousSta
   const served = await readServedManifest(config.dataDir);
   if (!served) return false;
   if (served.manifest.release_tag !== tag) return false;
+  if (served.manifest.schema_version !== sourceManifest.schema_version) return false;
   if (!Array.isArray(served.manifest.mods)) return false;
   if (served.manifest.mods.length !== sourceManifest.mods.length) return false;
 
   for (let i = 0; i < sourceManifest.mods.length; i += 1) {
     const expected = sourceManifest.mods[i];
     const actual = served.manifest.mods[i];
-    if (!actual || actual.id !== expected.id || actual.archive_name !== expected.archive_name) {
-      return false;
+    if (!actual || actual.id !== expected.id) return false;
+    if (actual.version !== expected.version) return false;
+    const expectedFiles = Array.isArray(expected.files) ? expected.files : null;
+    const actualFiles = Array.isArray(actual.files) ? actual.files : null;
+    if (Boolean(expectedFiles) !== Boolean(actualFiles)) return false;
+    if (expectedFiles) {
+      if (expectedFiles.length !== actualFiles.length) return false;
+      for (let j = 0; j < expectedFiles.length; j += 1) {
+        const ef = expectedFiles[j];
+        const af = actualFiles[j];
+        if (!af || af.asset_name !== ef.asset_name) return false;
+        if (af.sha256 !== String(ef.sha256).toLowerCase()) return false;
+      }
+    } else {
+      if (actual.archive_name !== expected.archive_name) return false;
+      if (actual.sha256 !== String(expected.sha256).toLowerCase()) return false;
     }
-    if (actual.version !== expected.version || actual.sha256 !== expected.sha256.toLowerCase()) {
-      return false;
-    }
-    const assetPath = path.join(config.dataDir, 'assets', tag, expected.archive_name);
+  }
+
+  for (const item of collectManifestAssets(sourceManifest)) {
+    const assetPath = path.join(config.dataDir, 'assets', tag, item.asset_name);
     let stat;
     try {
       stat = await fsp.stat(assetPath);
     } catch {
       return false;
     }
-    if (!stat.isFile() || stat.size !== expected.size) return false;
+    if (!stat.isFile() || stat.size !== item.size) return false;
     try {
-      if ((await hashFile(assetPath)) !== expected.sha256.toLowerCase()) return false;
+      if ((await hashFile(assetPath)) !== item.sha256) return false;
     } catch {
       return false;
     }
@@ -501,7 +632,16 @@ async function canSkipSync(config, fingerprint, tag, sourceManifest, previousSta
   return true;
 }
 
-async function cleanupOldReleases(config, currentTag, previousTags = [], logger = null) {
+function buildCosKeyPrefix(config, tag) {
+  const prefix = String(config.cosPrefix || 'assets').replace(/^\/+|\/+$/g, '');
+  return prefix ? `${prefix}/${tag}/` : `${tag}/`;
+}
+
+function buildCosObjectKey(config, tag, assetName) {
+  return `${buildCosKeyPrefix(config, tag)}${assetName}`;
+}
+
+async function cleanupOldReleases(config, currentTag, previousTags = [], logger = null, cosClient = null) {
   const assetsRoot = path.join(config.dataDir, 'assets');
   let entries;
   try {
@@ -544,13 +684,32 @@ async function cleanupOldReleases(config, currentTag, previousTags = [], logger 
   if (!retained.includes(currentTag)) retained.unshift(currentTag);
   const retainedSet = new Set(retained);
 
+  const removedTags = [];
   for (const dir of ranked) {
     if (retainedSet.has(dir.name)) continue;
+    removedTags.push(dir.name);
     try {
       await removePath(dir.full);
     } catch (err) {
       if (logger && typeof logger.warn === 'function') {
         logger.warn(`[updater] failed to remove old cache ${dir.name}: ${err.message}`);
+      }
+    }
+  }
+
+  if (cosClient) {
+    for (const removedTag of removedTags) {
+      const prefix = buildCosKeyPrefix(config, removedTag);
+      try {
+        const deleted = await cosClient.deletePrefix(prefix);
+        if (logger && typeof logger.log === 'function') {
+          const count = deleted && typeof deleted.deleted === 'number' ? deleted.deleted : 0;
+          logger.log(`[updater] cleaned COS prefix ${prefix} (${count} objects)`);
+        }
+      } catch (err) {
+        if (logger && typeof logger.warn === 'function') {
+          logger.warn(`[updater] failed to clean COS prefix for ${removedTag}: ${err.message}`);
+        }
       }
     }
   }
@@ -576,9 +735,12 @@ async function cleanupStaleTmp(dataDir) {
 }
 
 class SyncManager {
-  constructor(config, { logger } = {}) {
+  constructor(config, { logger, cosClient } = {}) {
     this.config = config;
     this.logger = logger || console;
+    this.cosClient = cosClient !== undefined
+      ? cosClient
+      : (isCosEnabled(config) ? createCosClient(config) : null);
     this.running = null;
     this.pending = null;
     this.pendingTag = undefined;
@@ -644,14 +806,15 @@ class SyncManager {
       }
       validateSourceManifest(sourceManifest, tag);
 
-      for (const mod of sourceManifest.mods) {
-        const asset = findAsset(release, mod.archive_name);
+      const manifestAssets = collectManifestAssets(sourceManifest);
+      for (const item of manifestAssets) {
+        const asset = findAsset(release, item.asset_name);
         if (!asset) {
-          throw new SyncError(`release ${tag} is missing asset ${mod.archive_name}`);
+          throw new SyncError(`release ${tag} is missing asset ${item.asset_name}`);
         }
-        if (typeof asset.size === 'number' && asset.size !== mod.size) {
+        if (typeof asset.size === 'number' && asset.size !== item.size) {
           throw new SyncError(
-            `asset ${mod.archive_name}: release metadata size ${asset.size} != manifest size ${mod.size}`,
+            `asset ${item.asset_name}: release metadata size ${asset.size} != manifest size ${item.size}`,
           );
         }
       }
@@ -693,23 +856,56 @@ class SyncManager {
       await ensureDir(stagedAssetsDir);
 
       const assetSummaries = [];
-      for (const mod of sourceManifest.mods) {
-        const asset = findAsset(release, mod.archive_name);
+      const stagedFiles = [];
+      for (const item of manifestAssets) {
+        const asset = findAsset(release, item.asset_name);
         const url = chooseAssetUrl(asset, config);
-        if (!url) throw new SyncError(`asset ${mod.archive_name} has no download URL`);
-        this._log('info', `downloading ${mod.archive_name} (${mod.size} bytes) for ${tag}`);
-        const info = await downloadToFile(url, path.join(stagedAssetsDir, mod.archive_name), config, {
-          expectedSize: mod.size,
-          expectedSha256: mod.sha256.toLowerCase(),
+        if (!url) throw new SyncError(`asset ${item.asset_name} has no download URL`);
+        this._log('info', `downloading ${item.asset_name} (${item.size} bytes) for ${tag}`);
+        const destPath = path.join(stagedAssetsDir, item.asset_name);
+        const info = await downloadToFile(url, destPath, config, {
+          expectedSize: item.size,
+          expectedSha256: item.sha256,
           timeoutMs: config.downloadTimeoutMs,
-          label: mod.archive_name,
+          label: item.asset_name,
         });
-        assetSummaries.push({
-          id: mod.id,
-          archive_name: mod.archive_name,
+        stagedFiles.push({
+          ...item,
+          asset_name: item.asset_name,
+          filePath: destPath,
           size: info.size,
           sha256: info.sha256,
         });
+        const summary = {
+          id: item.id,
+          asset_name: item.asset_name,
+          size: info.size,
+          sha256: info.sha256,
+        };
+        if (item.kind === 'archive') summary.archive_name = item.archive_name;
+        assetSummaries.push(summary);
+      }
+
+      if (this.cosClient) {
+        for (const staged of stagedFiles) {
+          const key = buildCosObjectKey(config, tag, staged.asset_name);
+          let upload;
+          try {
+            upload = await this.cosClient.uploadFile(
+              key,
+              staged.filePath,
+              guessContentType(staged.asset_name),
+            );
+          } catch (err) {
+            throw new SyncError(
+              `COS upload failed for ${staged.asset_name}: ${err && err.message ? err.message : err}`,
+            );
+          }
+          this._log(
+            'info',
+            `COS ${upload && upload.skipped ? 'skipped' : 'uploaded'} ${key} (${staged.size} bytes)`,
+          );
+        }
       }
 
       const assetsRoot = path.join(config.dataDir, 'assets');
@@ -748,7 +944,7 @@ class SyncManager {
         : [];
       let retainedTags;
       try {
-        retainedTags = await cleanupOldReleases(config, tag, previousTags, this.logger);
+        retainedTags = await cleanupOldReleases(config, tag, previousTags, this.logger, this.cosClient);
       } catch (err) {
         this._log('warn', `retention cleanup failed: ${err.message}`);
         retainedTags = [tag];
@@ -879,6 +1075,7 @@ async function buildHealth(config, manager) {
     : [];
   return {
     status,
+    cos_enabled: isCosEnabled(config),
     release_tag: served && typeof served.manifest.release_tag === 'string'
       ? served.manifest.release_tag
       : null,
@@ -936,11 +1133,14 @@ module.exports = {
   SyncError,
   SyncManager,
   assetRequestHeaders,
+  buildCosKeyPrefix,
+  buildCosObjectKey,
   buildHealth,
   buildServedManifest,
   canSkipSync,
   cleanupOldReleases,
   cleanupStaleTmp,
+  collectManifestAssets,
   computeFingerprint,
   downloadBuffer,
   downloadToFile,

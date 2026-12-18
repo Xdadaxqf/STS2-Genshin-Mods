@@ -23,18 +23,30 @@ function Get-RelKey {
     return (($Rel -replace '/', '\').Trim('\')).ToLowerInvariant()
 }
 
+function ConvertTo-SafeRelPath {
+    param([string]$Rel)
+    if (-not $Rel) { return '' }
+    $normalized = $Rel.Trim().Replace('\', '/')
+    if ($normalized.StartsWith('./')) { $normalized = $normalized.Substring(2) }
+    if (-not $normalized) { return '' }
+    if ($normalized.StartsWith('/') -or $normalized.Contains(':')) { return '' }
+    $segments = $normalized.Split('/')
+    foreach ($seg in $segments) {
+        if (-not $seg -or $seg -eq '.' -or $seg -eq '..') { return '' }
+        if ($seg.EndsWith(' ') -or $seg.EndsWith('.')) { return '' }
+        if ($seg.IndexOfAny([System.IO.Path]::GetInvalidFileNameChars()) -ge 0) { return '' }
+    }
+    return [string]::Join('/', $segments)
+}
+
 function New-PreserveSet {
     param($Files)
     $set = @{}
     if ($Files) {
         foreach ($f in @($Files)) {
-            $s = [string]$f
-            if (-not $s) { continue }
-            if ([System.IO.Path]::IsPathRooted($s)) { continue }
-            $key = Get-RelKey $s
+            $key = ConvertTo-SafeRelPath ([string]$f)
             if (-not $key) { continue }
-            if (($key.Split([char]'\')) -contains '..') { continue }
-            $set[$key] = $true
+            $set[(Get-RelKey $key)] = $true
         }
     }
     return $set
@@ -154,6 +166,12 @@ function Restart-Game {
     if (-not $started) { Write-Log 'restart failed: no launch method succeeded' }
 }
 
+function Expand-PlanString {
+    param($Value)
+    if ($null -eq $Value) { return '' }
+    return [string]$Value
+}
+
 $plan = $null
 $extractRoot = $null
 $waitedForGame = $false
@@ -191,6 +209,64 @@ try {
     foreach ($m in $mods) {
         $id = [string]$m.id
         if ($id -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$') { throw ('Invalid mod id: ' + $id) }
+        $mode = 'zip'
+        try {
+            $rawMode = Expand-PlanString $m.mode
+            if ($rawMode) { $mode = $rawMode.Trim().ToLowerInvariant() }
+        } catch { $mode = 'zip' }
+        if ($mode -ne 'files' -and $mode -ne 'zip') { throw ('Invalid mode for ' + $id + ': ' + $mode) }
+
+        $target = [System.IO.Path]::GetFullPath((Join-Path $modsDir $id))
+        $modsPrefix = $modsDir.TrimEnd('\') + '\'
+        if ($target.Length -le $modsPrefix.Length -or -not $target.StartsWith($modsPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw ('Target escapes mods dir: ' + $target)
+        }
+
+        if ($mode -eq 'files') {
+            $rawFiles = @($m.files)
+            if ($rawFiles.Count -eq 0) { throw ('File-mode mod ' + $id + ' has no files') }
+            $targetPrefix = $target.TrimEnd('\') + '\'
+            $fileEntries = @()
+            foreach ($af in $rawFiles) {
+                $relRaw = Expand-PlanString $af.relative_path
+                $rel = ConvertTo-SafeRelPath $relRaw
+                if (-not $rel) { throw ('Invalid relative path for ' + $id + ': ' + $relRaw) }
+                $source = Expand-PlanString $af.source_path
+                if (-not $source -or -not (Test-Path -LiteralPath $source -PathType Leaf)) {
+                    throw ('Staged file not found for ' + $id + '/' + $rel + ': ' + $source)
+                }
+                $expectedHash = (Expand-PlanString $af.sha256).ToLowerInvariant()
+                if ($expectedHash -notmatch '^[0-9a-f]{64}$') { throw ('Invalid sha256 for ' + $id + '/' + $rel) }
+                $actualHash = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($actualHash -ne $expectedHash) { throw ('SHA-256 mismatch for ' + $id + '/' + $rel) }
+
+                $destPath = [System.IO.Path]::GetFullPath((Join-Path $target ($rel -replace '/', '\')))
+                if ($destPath.Length -le $targetPrefix.Length -or -not $destPath.StartsWith($targetPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    throw ('File escapes mod dir: ' + $rel)
+                }
+                $preserveIfExists = $false
+                try { $preserveIfExists = [bool]$af.preserve_if_exists } catch { $preserveIfExists = $false }
+                $fileEntries += [pscustomobject]@{
+                    RelativePath = $rel
+                    SourcePath = $source
+                    Sha256 = $expectedHash
+                    DestPath = $destPath
+                    PreserveIfExists = $preserveIfExists
+                }
+            }
+            $prepared += [pscustomobject]@{
+                Id = $id
+                Mode = 'files'
+                Target = $target
+                Files = $fileEntries
+                Preserve = (New-PreserveSet -Files $m.preserve_files)
+                HadTarget = (Test-Path -LiteralPath $target)
+                Backup = $null
+            }
+            Write-Log ('prepared ' + $id + ' (files mode, ' + $fileEntries.Count + ' files)')
+            continue
+        }
+
         $archive = [string]$m.archive_path
         if (-not $archive -or -not (Test-Path -LiteralPath $archive -PathType Leaf)) {
             throw ('Archive not found for ' + $id + ': ' + $archive)
@@ -210,15 +286,10 @@ try {
         $files = @(Get-ChildItem -LiteralPath $sourceRoot -Recurse -Force -File)
         if ($files.Count -eq 0) { throw ('Archive for ' + $id + ' is empty') }
 
-        $target = [System.IO.Path]::GetFullPath((Join-Path $modsDir $id))
-        $modsPrefix = $modsDir.TrimEnd('\') + '\'
-        if ($target.Length -le $modsPrefix.Length -or -not $target.StartsWith($modsPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
-            throw ('Target escapes mods dir: ' + $target)
-        }
-
         $preserve = New-PreserveSet -Files $m.preserve_files
         $prepared += [pscustomobject]@{
             Id = $id
+            Mode = 'zip'
             Target = $target
             SourceRoot = $sourceRoot
             Preserve = $preserve
@@ -233,6 +304,65 @@ try {
     $failed = $false
     foreach ($item in $prepared) {
         try {
+            if ($item.Mode -eq 'files') {
+                foreach ($fe in $item.Files) {
+                    $dest = $fe.DestPath
+                    if ($fe.PreserveIfExists -and (Test-Path -LiteralPath $dest -PathType Leaf)) {
+                        Write-Log ('preserve existing ' + $item.Id + '/' + $fe.RelativePath)
+                        continue
+                    }
+                    if (Test-Path -LiteralPath $dest -PathType Container) {
+                        throw ('Target path is a directory: ' + $dest)
+                    }
+                    $backup = $null
+                    if (Test-Path -LiteralPath $dest -PathType Leaf) {
+                        $backup = Join-Path (Join-Path $backupRoot $item.Id) ($fe.RelativePath -replace '/', '\')
+                        $backupParent = Split-Path -Parent $backup
+                        if ($backupParent -and -not (Test-Path -LiteralPath $backupParent)) {
+                            New-Item -ItemType Directory -Force -Path $backupParent | Out-Null
+                        }
+                        Copy-Item -LiteralPath $dest -Destination $backup -Force
+                    }
+                    $fileTouch = [pscustomobject]@{
+                        Kind = 'file'
+                        ModId = $item.Id
+                        RelativePath = $fe.RelativePath
+                        DestPath = $dest
+                        Backup = $backup
+                        HadFile = ($null -ne $backup)
+                    }
+                    [void]$touched.Add($fileTouch)
+
+                    $parent = Split-Path -Parent $dest
+                    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+                        New-Item -ItemType Directory -Force -Path $parent | Out-Null
+                    }
+                    $tmp = $dest + '.updater_new'
+                    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+                    try {
+                        [System.IO.File]::Copy($fe.SourcePath, $tmp, $true)
+                        if (Test-Path -LiteralPath $dest -PathType Leaf) {
+                            try {
+                                [System.IO.File]::Replace($tmp, $dest, $null)
+                            } catch {
+                                [System.IO.File]::Copy($tmp, $dest, $true)
+                                if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+                            }
+                        } else {
+                            [System.IO.File]::Move($tmp, $dest)
+                        }
+                    } catch {
+                        if (Test-Path -LiteralPath $tmp) {
+                            try { Remove-Item -LiteralPath $tmp -Force } catch { }
+                        }
+                        throw
+                    }
+                    Write-Log ('updated file ' + $item.Id + '/' + $fe.RelativePath)
+                }
+                Write-Log ('replaced ' + $item.Id)
+                continue
+            }
+
             if ($item.HadTarget) {
                 $backup = Join-Path $backupRoot $item.Id
                 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backup) | Out-Null
@@ -258,6 +388,26 @@ try {
         for ($i = $touched.Count - 1; $i -ge 0; $i--) {
             $item = $touched[$i]
             try {
+                if ($item.Kind -eq 'file') {
+                    $tmp = $item.DestPath + '.updater_new'
+                    if (Test-Path -LiteralPath $tmp) {
+                        try { Remove-Item -LiteralPath $tmp -Force } catch { }
+                    }
+                    if ($item.Backup -and (Test-Path -LiteralPath $item.Backup -PathType Leaf)) {
+                        $parent = Split-Path -Parent $item.DestPath
+                        if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+                            New-Item -ItemType Directory -Force -Path $parent | Out-Null
+                        }
+                        Copy-Item -LiteralPath $item.Backup -Destination $item.DestPath -Force
+                        Write-Log ('rolled back ' + $item.ModId + '/' + $item.RelativePath)
+                    } elseif (-not $item.HadFile) {
+                        if (Test-Path -LiteralPath $item.DestPath -PathType Leaf) {
+                            Remove-Item -LiteralPath $item.DestPath -Force
+                        }
+                        Write-Log ('removed new file ' + $item.ModId + '/' + $item.RelativePath)
+                    }
+                    continue
+                }
                 if ($item.Backup -and (Test-Path -LiteralPath $item.Backup)) {
                     if (Test-Path -LiteralPath $item.Target) {
                         Remove-Item -LiteralPath $item.Target -Recurse -Force

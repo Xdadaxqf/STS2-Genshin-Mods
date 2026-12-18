@@ -3,7 +3,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <AssemblyName>GenshinUpdater</AssemblyName>
     <RootNamespace>GenshinUpdater</RootNamespace>
     <GameDir Condition="'$(GameDir)'==''">F:\SteamLibrary\steamapps\common\Slay the Spire 2</GameDir>

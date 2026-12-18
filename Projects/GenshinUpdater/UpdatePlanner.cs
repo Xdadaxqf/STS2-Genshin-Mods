@@ -5,6 +5,9 @@ internal sealed class PlannedMod
     public ManifestMod Manifest { get; init; } = null!;
     public string Reason { get; init; } = "";
     public string? LocalVersion { get; init; }
+    public List<ManifestFile> FilesToDownload { get; init; } = new();
+    public bool IsFileMode => Manifest.HasFiles;
+    public int TotalFileCount => Manifest.Files?.Count ?? 0;
 }
 
 internal static class UpdatePlanner
@@ -15,6 +18,12 @@ internal static class UpdatePlanner
         foreach (var mod in manifest.Mods ?? new List<ManifestMod>())
         {
             var local = LocalMods.Read(modsDir, mod.Id);
+            if (mod.HasFiles)
+            {
+                PlanFileMode(mod, local, modsDir, planned);
+                continue;
+            }
+
             if (!local.Installed)
             {
                 if (mod.Required)
@@ -45,5 +54,54 @@ internal static class UpdatePlanner
             }
         }
         return planned;
+    }
+
+    static void PlanFileMode(ManifestMod mod, LocalModInfo local, string modsDir, List<PlannedMod> planned)
+    {
+        if (!mod.Required && !local.HasDirectory)
+        {
+            Entry.Log($"{mod.Id} optional and not installed; skipping");
+            return;
+        }
+
+        var toDownload = new List<ManifestFile>();
+        foreach (var file in mod.Files!)
+        {
+            var localPath = LocalMods.ResolveModFilePath(modsDir, mod.Id, file.Path);
+            if (localPath == null)
+                throw new UpdaterException($"{mod.Id} 的文件路径越界：{file.Path}");
+            var exists = File.Exists(localPath);
+            if (mod.IsPreserved(file))
+            {
+                if (exists)
+                {
+                    Entry.Log($"skipping preserved file {mod.Id}/{file.Path}");
+                    continue;
+                }
+                toDownload.Add(file);
+                continue;
+            }
+            if (exists && LocalMods.FileMatches(localPath, file.Size, file.Sha256))
+            {
+                Entry.Log($"skipped unchanged file {file.Path}");
+                continue;
+            }
+            toDownload.Add(file);
+        }
+
+        if (toDownload.Count == 0)
+        {
+            Entry.Log($"{mod.Id} file check passed ({mod.Version}); no update needed");
+            return;
+        }
+
+        planned.Add(new PlannedMod
+        {
+            Manifest = mod,
+            Reason = local.Installed ? "files" : "missing",
+            LocalVersion = local.Version,
+            FilesToDownload = toDownload
+        });
+        Entry.Log($"{mod.Id} needs {toDownload.Count}/{mod.Files!.Count} file(s): {string.Join(", ", toDownload.ConvertAll(f => f.Path))}");
     }
 }
