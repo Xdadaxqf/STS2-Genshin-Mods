@@ -704,7 +704,7 @@ if ([string]::IsNullOrWhiteSpace($ReleaseTitle)) {
   $ReleaseTitle = "{0} ({1})" -f $Tag, $Channel
 }
 
-$uploadList = @($manifestPath) + @($uploadAssets)
+$uploadList = @($uploadAssets) + @($manifestPath)
 $ghArgs = @('release', 'create', $Tag)
 $ghArgs += $uploadList
 $ghArgs += @('--repo', $Repo, '--title', $ReleaseTitle, '--notes-file', $notesPath)

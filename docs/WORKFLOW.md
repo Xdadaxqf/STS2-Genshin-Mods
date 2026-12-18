@@ -11,17 +11,18 @@
 | 组件 | 要求 | 用途 |
 |---|---|---|
 | OS | Windows 10/11 | 游戏本体、GodotSharp 与 `System.Drawing` 位图脚本依赖 |
-| .NET SDK | **.NET 9 SDK** | 编译 `GeoMod.csproj` 与 `RaidenMod.csproj`（`<TargetFramework>net9.0</TargetFramework>`） |
-| Node.js | Node.js 18+（推荐 22/24） | 运行 `generate.cjs`、`pack.cjs`、`check.cjs`、`report.cjs`、`guide.cjs` |
-| PowerShell | 推荐 PowerShell 7（`pwsh`）；5.1 可分步执行 | 运行 `build.ps1`、`atlas.ps1`、`import.ps1` |
+| .NET SDK | **.NET 9 SDK** | 编译 `GeoMod.csproj`、`RaidenMod.csproj` 与 `GenshinUpdater.csproj`（`<TargetFramework>net9.0</TargetFramework>`） |
+| Node.js | 内容生成脚本最低 18+；`Tools/UpdaterServer` 要求 **Node >= 22**（`lighthouse` 实测 Node 24） | 运行 `generate.cjs`、`pack.cjs`、`check.cjs`、`report.cjs`、`guide.cjs` 及中转同步服务 |
+| PowerShell | 推荐 PowerShell 7（`pwsh`）；5.1 可分步执行 | 运行 `build.ps1`、`atlas.ps1`、`import.ps1`、`publish.ps1` |
+| GitHub CLI（可选） | `gh`（仅 `publish.ps1` 非 `-DryRun` 一键上传时必需） | `gh release create` 自动创建 Release 并上传资产 |
 | 游戏与依赖 | 《杀戮尖塔 2》 `0.115.0` + `STS2-RitsuLib` `0.6.23` | 提供 `sts2.dll`、`GodotSharp.dll`、`0Harmony.dll`、`SmartFormat.dll` 与 `RitsuLib.References.props` |
 | FFmpeg + 语音源（仅 GeoMod 全量重打包） | `ffmpeg` + `素材/语音/*全语音*.mp3`（未入库） | `Projects/GeoMod/extract.ps1` 切片语音 |
 
 ### 1.2 当前工作区（`f:\S2mod\repo`）环境现状（2026-12-18 实测）
 
-- 已就绪：`git 2.56.1`、`node v24.21.0`、Windows PowerShell 5.1。
-- **当前缺失**：`.NET 9 SDK`（本机仅装 `8.0.425`）、`pwsh`、`ffmpeg`、`F:\SteamLibrary\steamapps\common\Slay the Spire 2` 与 `RitsuDir`。
-- **结论**：在本机可直接进行代码/文档/数据表编辑、Git 同步与部分 Node 脚本审查；完整 C# 编译、PCK 打包与无界面游戏回归需补齐 `.NET 9 SDK` + 游戏/RitsuLib 目录，或在已配置的活机环境（参见 `AGENTS.md`）执行。
+- 已就绪：`git 2.52.0.windows.1`、`node v24.21.0`、`.NET SDK 9.0.321`、Windows PowerShell 5.1、本地 Steam 游戏目录（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuDir`（`E:\Steam\steamapps\workshop\content\2868840\3747602295`）。
+- **当前缺失**：`pwsh`、`ffmpeg`、`gh` CLI（以及 GeoMod 未入库的原始语音源）。
+- **结论**：本机已具备全部三个 Mod（`GeoMod`、`RaidenMod`、`GenshinUpdater`）通过显式 `-p:GameDir=... -p:RitsuDir=...` 参数的 `.NET 9` 编译、Node 静态校验、中转服务端 20 项单测与本地 Steam 实机测试能力；仅 GeoMod 全量重切语音仍需 `ffmpeg` + 语音源，`publish.ps1` 非 `-DryRun` 一键上传需补装 `gh` CLI（无 `gh` 时使用 `-DryRun` 生成产物再通过 GitHub API 或网页上传）。
 
 ---
 
@@ -41,7 +42,7 @@
 
 ### 2.2 标准命令（PowerShell 5.1 兼容分步版）
 
-> 注意：仓库根 `build.ps1` 在 PowerShell 5.1 下可能因中文路径编码在 `extract.ps1` 报错，且会覆盖 `DOTNET_ROOT`（见 `DEF-002`）。在 PowerShell 5.1 下建议分步执行，或通过 `-p:GameDir=... -p:RitsuDir=...` 显式传参。
+> 注意：根 `build.ps1` 已修复为仅在本地 `Tools/dotnet/dotnet.exe` 存在时才设置 `DOTNET_ROOT`（见 `DEF-002`）。在 PowerShell 5.1 下若运行根 `build.ps1`，建议传 `-SkipAudio -GameDir ... -RitsuDir ...` 避开中文路径语音切片；若分步执行 `dotnet build`，请通过 `-p:GameDir=... -p:RitsuDir=...` 显式传参。
 
 ```powershell
 # 在仓库根目录执行（按需替换 GameDir 与 RitsuDir）
@@ -110,18 +111,75 @@ node guide.cjs
 Pop-Location
 ```
 
-- 也可以直接运行 `Projects/RaidenMod/build.ps1`（会自动调用 `import.ps1`、编译并将 `RaidenMod.json`/`RaidenMod.pck`/`RaidenMod.dll` 复制到 `dist/RaidenMod`）。
+- 在游戏路径为默认 `F:\SteamLibrary\...` 的活机上，也可直接运行 `Projects/RaidenMod/build.ps1`（会自动调用 `import.ps1`、编译并将核心文件复制到 `dist/RaidenMod`）。**注意**：该脚本暂不透传 `GameDir`/`RitsuDir`（`RaidenMod.csproj` 默认 `F:\...`），在 `E:\Steam\...` 等非默认路径机器请使用上方 §3.1 显式传参命令编译。
 - 若修改了遗物矢量路径 `draw.cjs`，先执行 `./paint.ps1` 更新 `Art/04.png`，再执行 `import.ps1`。
 
 ---
 
-## 4. 版本发布与 Git 集成清单
+## 4. 自动更新 Mod（`GenshinUpdater`）与全仓统一发版流程
+
+完整架构见 [UPDATER_DESIGN.md](UPDATER_DESIGN.md)。
+
+### 4.1 构建与自测 `GenshinUpdater` 与中转服务
+
+```powershell
+# 1. 编译 GenshinUpdater（零 RitsuLib 依赖）
+dotnet build Projects\GenshinUpdater\GenshinUpdater.csproj -c Release `
+  "-p:GameDir=E:\Steam\steamapps\common\Slay the Spire 2" -v:minimal
+
+# 2. 运行中转服务与 COS 预签名自动化单测（20 项）
+Push-Location Tools\UpdaterServer
+node --test test/cos.test.js test/schema2.test.js test/sync.test.js test/server.test.js
+Pop-Location
+```
+
+### 4.2 标准发版步骤（`schema_version: 2` 文件级增量 + 腾讯云 COS）
+
+1. **版本号对齐**：
+   - `GeoMod`：`Projects/GeoMod/GeoMod.csproj` == `Projects/GeoMod/GeoMod.json`
+   - `RaidenMod`：`Projects/RaidenMod/RaidenMod.csproj` == `Projects/RaidenMod/RaidenMod.json` == `Projects/RaidenMod/README.md`
+   - `GenshinUpdater`：`Projects/GenshinUpdater/GenshinUpdater.csproj` == `Projects/GenshinUpdater/GenshinUpdater.json` == `Projects/GenshinUpdater/Main.cs`（`Version` 常量）
+   - 同步更新 `README.md`、`AGENTS.md`、`docs/ARCHITECTURE.md`、`docs/PROGRESS.md`、`docs/HANDOFF.md`。
+2. **正式构建与生成发布产物**：
+   - 确保 `GeoMod` 以 `GeoTest=False` 编译（严禁带入测试入口）；
+   - 注意：`publish.ps1` 默认 `-GameDir`/`-RitsuDir` 指向 `E:\Steam\...`（活机需显式传入 `F:\SteamLibrary\...`），且 `Invoke-RaidenBuild` 调用的 `Projects/RaidenMod/build.ps1` 暂不透传自定义路径；在非 `F:\` 机器推荐先按 §2/§3/§4.1 显式编译，再通过 `-SkipBuild -StagingRoot <暂存目录>` 打包。
+   - 运行发版脚本生成 `schema_version: 2` 文件级产物与 `manifest.json`（先用 `-DryRun` 本地核对）：
+     ```powershell
+     # 按当前机器路径显式传参（或在预编译后使用 -SkipBuild -StagingRoot <目录>）
+     ./Tools/Release/publish.ps1 -Channel beta -Tag beta-YYYYMMDD-NN `
+       -GameDir 'E:\Steam\steamapps\common\Slay the Spire 2' `
+       -RitsuDir 'E:\Steam\steamapps\workshop\content\2868840\3747602295' -DryRun
+     ```
+   - 核对 `Output\release\<Tag>\manifest.json` 中各 Mod 版本、文件列表、SHA-256 及分发配置文件的 `preserve_if_exists: true`（保护 `effects.json`、`updater.json`；`.geo-managed` 在 v2 不列入分发文件列表，天然不受触碰）。
+3. **上传 GitHub Release（先传资产、最后传 `manifest.json`）**：
+   - **方式 A（已安装并登录 `gh` CLI）**：去掉 `-DryRun` 直接运行 `publish.ps1`；`-Channel beta` 会自动附加 `--prerelease`，脚本先上传 `assets/*`、最后上传 `manifest.json`，并可附加 `-SyncUrl https://sts2.zcsb.ltd -AdminToken <token>` 上传后立即触发中转同步。
+   - **方式 B（本机未安装 `gh` 时）**：用 `-DryRun` 生成产物后，通过 GitHub Releases API 或网页端创建对应 Tag 的 Release（Beta 通道勾选 Pre-release），先上传 `Output\release\<Tag>\assets\*`，**最后上传 `manifest.json`**。
+4. **验证中转与 COS 上线**：
+   - 等待 `lighthouse` 5 分钟定时同步（或调用 `POST /admin/sync` / 重启 `sts2-updater.service` 即时同步），其会经代理拉取 GitHub Release 并通过广州同地域内网上传至腾讯云 COS 私有桶；
+   - 验证 `https://sts2.zcsb.ltd/health` 返回 `release_tag` 为新 Tag、`cos_enabled: true`、`last_sync_ok: true`；
+   - 验证 `https://sts2.zcsb.ltd/manifest.json` 返回 `200`、`schema_version: 2`、`Cache-Control: no-store`，且每个文件均带 `path` / `file_name`、COS 预签名 `url` 与 `fallback_url`。
+
+### 4.3 【强制要求】后续新增 Mod 包的发版登记规范
+
+`GenshinUpdater` 客户端与 `Tools/UpdaterServer` 服务端均为 `manifest.json` 驱动，**新增 Mod 无需修改客户端或服务端代码**；但任何新增 Mod 包在合入仓库前，**必须完成以下 3 项登记**：
+
+1. **修改 [Tools/Release/publish.ps1](../Tools/Release/publish.ps1) 的全部硬编码登记点**：
+   - `$supportedMods` 白名单（L387）与默认 `$Mods` 列表（L388-392）；
+   - `Get-ModProjectDir`（L90-98，登记源码目录如 `Projects/<NewModId>`）与 `Get-ModFileNames`（L100-108，登记运行文件清单）；
+   - `Get-PreserveFiles`（L110-118，供 schema v1）与 **`Test-PreserveIfExists`（L120-123，供 schema v2 生成 `preserve_if_exists`，不可遗漏）**；
+   - `Resolve-ArtifactFiles` 的候选产物目录 switch（L274-296）；
+   - 构建 switch（L489-493），以及按需扩展 `Invoke-ContentChecks`（L228-253）与 `Read-ModMetadata`（L154-167）；
+   - `required` 字段目前在 L549 / L566 硬编码为 `$true`（联机强一致必需）；若新 Mod 需作为可选 Mod（`required: false`），必须同步把这两处改为按 Mod 查表。
+2. **运行 DryRun 校验**：执行 `./Tools/Release/publish.ps1 -Tag dryrun-check -SkipBuild -SkipChecks -StagingRoot <暂存目录> -DryRun`，确认生成的 `manifest.json` 包含新 Mod 的全部文件、`sha256` 与正确的 `preserve_if_exists` 标记。
+3. **同步文档**：更新 `README.md`、`docs/ARCHITECTURE.md`、`docs/WORKFLOW.md`、`docs/HANDOFF.md` 与 `AGENTS.md`。
+
+---
+
+## 5. Git 提交与安全自检清单
 
 每次准备提交或发版前，按以下清单逐项核对：
 
-1. **版本号四处对齐**：
-   - GeoMod：`Projects/GeoMod/GeoMod.csproj` `<Version>` == `Projects/GeoMod/GeoMod.json` `version` == `docs/PROGRESS.md` == `docs/HANDOFF.md`（并同步 `AGENTS.md` / `README.md`）。
-   - RaidenMod：`Projects/RaidenMod/RaidenMod.csproj` `<Version>` == `Projects/RaidenMod/RaidenMod.json` `version` == `Projects/RaidenMod/README.md` == `docs/PROGRESS.md` == `docs/HANDOFF.md`。
-2. **禁止提交构建产物与私密/外部素材**：确认 `git status` 中不含 `*.dll`、`*.pck`、`*.zip`、`bin/`、`obj/`、`Output/`、`dist/`、`素材/`。
+1. **版本号对齐**：确认所有改动 Mod 的 `.csproj`、`.json`、入口常量与文档版本完全一致。
+2. **禁止提交构建产物与敏感信息**：确认 `git status` 中不含 `*.dll`、`*.pck`、`*.zip`、`bin/`、`obj/`、`Output/`、`dist/`、`素材/`、`Tools/UpdaterServer/data/`，且**严禁包含任何 COS 密钥、GitHub Token、Webhook/Admin Token 或代理订阅链接**。
 3. **测试证据留档**：记录实际跑过的命令与结果摘要到 `docs/PROGRESS.md` 或 `docs/REVIEWS.md`；未运行或无法运行的检查必须如实标注。
 4. **交接同步**：提交推送前更新 `docs/HANDOFF.md` 与 `docs/DEFECTS.md`。

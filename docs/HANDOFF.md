@@ -13,17 +13,19 @@
 | **当前分支与基线** | `main` 跟踪并已同步至 `origin/main`（包含文档体系 + `DEF-001`~`DEF-004` 修复加固） |
 | **GeoMod（钟离）版本** | `0.10.8`（`GeoMod.csproj`、`GeoMod.json`、`README.md`、`AGENTS.md` 已全部对齐） |
 | **RaidenMod（雷电影）版本** | `0.7.1`（`RaidenMod.csproj`、`RaidenMod.json`、`Projects/RaidenMod/README.md`、`README.md` 已全部对齐） |
-| **本机工具状态** | ✅ `git 2.56.1`、`node v24.21.0`、`.NET 9.0.321`、PS 5.1、Steam 游戏（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuDir` 均已就绪 ｜ ❌ 缺 `pwsh`、`ffmpeg` |
+| **GenshinUpdater（更新器）版本** | `0.2.0`（`schema_version: 2` 文件级增量 + 腾讯云 COS 私有桶 5 分钟动态预签名，已实测通过） |
+| **当前线上 Beta Release** | `beta-20261218-02`（`https://sts2.zcsb.ltd/health` `cos_enabled: true`，COS 实测 73.9~89.2 Mbps） |
+| **本机工具状态** | ✅ `git 2.52.0.windows.1`、`node v24.21.0`、`.NET 9.0.321`、PS 5.1、Steam 游戏（`E:\Steam\steamapps\common\Slay the Spire 2`）与 `RitsuDir` 均已就绪 ｜ ❌ 缺 `pwsh`、`ffmpeg`、`gh` |
 | **工作区状态** | 干净，与 `origin/main` 同步 |
 
 ---
 
 ## 2. 交接必读 5 分钟清单
 
-1. **确认真相来源**：`f:\S2mod\repo` 已同步至 GitHub 最新 `origin/main`（`dd34421`）；若你同时在活机 `F:\GPT\STS2-Modding` 工作，开始改动前务必先比对两端文件时间戳与提交记录，避免相互覆盖。
-2. **先看红线再动手**：改动 GeoMod 黄金屋、地图、卡牌或构建脚本前，必读 [ARCHITECTURE.md](ARCHITECTURE.md) §5（动态阶段索引、`GoldenHouseAct`、`ResetStaleMapNodes`、禁止手改生成物）。
-3. **不要误信旧文档版本号**：根 `README.md` 与 `AGENTS.md` 存在版本漂移（详见 [DEFECTS.md](DEFECTS.md#def-001)），一切以 `.csproj` / `.json` 与本看板为准。
-4. **明确本机能力边界**：在 `f:\S2mod\repo` 当前机器上不能直接跑 `dotnet build`（缺 `.NET 9 SDK` 与游戏 DLL）；不要在未跑构建与 `check.cjs` / 无界面回归的情况下宣称代码修复“已验证”。
+1. **确认真相来源**：`f:\S2mod\repo` 已同步至 GitHub 最新 `origin/main`（见 [INDEX.md](INDEX.md) 顶部基线）；若你同时在活机 `F:\GPT\STS2-Modding` 工作，开始改动前务必先比对两端文件时间戳与提交记录，避免相互覆盖。
+2. **先看红线再动手**：改动 GeoMod 黄金屋、地图、卡牌、构建脚本或**新增 Mod 包**前，必读 [ARCHITECTURE.md](ARCHITECTURE.md) §5（含新增 Mod 必须同步登记 `Tools/Release/publish.ps1` 的全部点位）。
+3. **版本对齐基准**：`DEF-001` 漂移已关闭，后续改动任何模组版本时仍须以 `.csproj` / `.json`（以及 `GenshinUpdater/Main.cs`）与本看板保持四处对齐。
+4. **明确本机能力边界**：当前机器已具备 `.NET 9.0.321` + Steam 游戏/RitsuLib 编译、Node 校验与中转单测能力；仅缺 `pwsh`、`ffmpeg`、`gh` CLI 与 GeoMod 原始语音源。
 
 ---
 
@@ -31,7 +33,7 @@
 
 | 优先级 | 任务 | 关联文档/缺陷 | 建议执行环境 |
 |---|---|---|---|
-| **P1** | 在含 `.NET 9 SDK` 与游戏依赖的活机上验证 `DEF-002`/`DEF-003`/`DEF-004` 修复（`GeoTest=True/False` 编译、`build.ps1 -SkipAudio` 与事件缩放） | [DEF-002](DEFECTS.md#def-002) ~ [DEF-004](DEFECTS.md#def-004) | 活机编译测试 |
+| **P1** | 完成 `DEF-002`/`DEF-003` 的实机收尾验证（`build.ps1 -SkipAudio` 全流程与 `StoryArt.cs` 多分辨率事件窗口缩放；`GeoTest=True/False` 及双模组 `.NET 9` 编译已通过） | [DEF-002](DEFECTS.md#def-002) ~ [DEF-004](DEFECTS.md#def-004) | 本机或活机实机 |
 | **P3** | 安排实机验收走查（新宿→黄金屋完整手打、三阶段蓝鲸、0.10.8/0.7.1 宽幅事件与手势、联机火堆） | [DEF-006](DEFECTS.md#def-006) / [PROGRESS.md](PROGRESS.md) | 活机实机 |
 
 ---
@@ -48,6 +50,13 @@
 ---
 
 ## 5. 交接日志（Handover Log）
+
+### 2026-12-18（续 3）— 升级腾讯云 COS 私有桶 + 文件级增量更新（`beta-20261218-02`）与文档体系同步
+- **完成项**：
+  - 在广州地域（与 `lighthouse` 同地域）创建腾讯云 COS 私有读写桶 `sts2-mods-<APPID>` 与单桶最小权限 CAM 子账号，密钥仅保存在 `lighthouse:/etc/sts2-updater/env`（权限 `600`），启用广州内网免费上传（`COS_INTERNAL_UPLOAD=true`）。
+  - 通过 Qoder Cn CLI（`DeepSeek-Flash`）完成客户端 `GenshinUpdater 0.2.0` 与服务端 `Tools/UpdaterServer`（`cos.js`、`sync.js`、`server.js`）、`Tools/Release/publish.ps1` 的 `schema_version: 2` 文件级增量与 COS 5 分钟动态预签名升级；20/20 项服务端单测与 `.NET 9` 编译 0 警告全过。
+  - 发布并同步 `beta-20261218-02`，实测 COS 下载速度达 `73.9 ~ 89.2 Mbps`（较 5M 轻量机提速约 20 倍），并修复了联调中发现的 `path` / `file_name` 字段兼容问题（`1d81626`），端到端实测通过。
+  - 同步更新 `AGENTS.md`、`README.md`、`docs/UPDATER_DESIGN.md`、`docs/ARCHITECTURE.md`、`docs/WORKFLOW.md`、`docs/HANDOFF.md`、`docs/INDEX.md`、`docs/DEFECTS.md` 与 `docs/REVIEWS.md`，通过 Qoder Cn CLI（`DeepSeek-Flash`）高标准交叉审查（`REV-20261218-02`）并逐条关闭全部 P1/P2 发现项。
 
 ### 2026-12-18（续 2）— 自动更新体系落地与 `lighthouse` 中转上线
 - **完成项**：

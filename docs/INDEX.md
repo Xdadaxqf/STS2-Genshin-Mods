@@ -3,7 +3,7 @@
 > 本文件是整个项目文档体系的**唯一阅读入口**。无论你是新接手的开发者、协助排查问题的协作者，还是新的 AI 会话，请先从这里按场景进入对应文档。
 >
 > **基线同步时间**：2026-12-18  
-> **仓库基线**：`origin/main` @ `dd34421`（GeoMod `0.10.8` / RaidenMod `0.7.1`）
+> **仓库基线**：`origin/main` @ `1d81626`（GeoMod `0.10.8` / RaidenMod `0.7.1` / GenshinUpdater `0.2.0` / `beta-20261218-02`）
 
 ---
 
@@ -26,7 +26,7 @@
 |---|---|---|
 | [INDEX.md](INDEX.md) | 文档入口、阅读路径与维护规范 | 新增或重命名文档时 |
 | [HANDOFF.md](HANDOFF.md) | **快速交接与工作状态看板**：当前版本、分支状态、环境边界、下一步行动、交接日志 | 每次会话结束、阶段交付或交接前 |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | **项目总体结构说明**：双模组目录树、模块职责、代码/资源生成管线、不可破坏的架构红线 | 目录重构、新增子系统或新增约束时 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | **项目总体结构说明**：多模组（双角色模组 + 自动更新器）目录树、模块职责、代码/资源生成管线、不可破坏的架构红线 | 目录重构、新增子系统或新增约束时 |
 | [PROGRESS.md](PROGRESS.md) | **实际进展记录**：Git 里程碑、GeoMod / RaidenMod 分版本演进、已验证项与未验收项 | 每次版本迭代、合入主干或完成验收时 |
 | [WORKFLOW.md](WORKFLOW.md) | **开发集成流程**：环境依赖、生成/校验/测试/正式构建、部署打包与 Git 同步规范 | 构建脚本、测试入口或发布流程变更时 |
 | [ONBOARDING.md](ONBOARDING.md) | **快速接手开发指南**：按改动类型查源文件与命令、常见踩坑与排查速查 | 新增常见排错经验或修改工作流时 |
@@ -39,7 +39,7 @@
 | 文件 | 内容说明 | 当前状态备注 |
 |---|---|---|
 | [../AGENTS.md](../AGENTS.md) | 活机 `F:\GPT\STS2-Modding` 下的多 AI 协作说明、实机命令与 GeoMod 约束 | 已对齐至 GeoMod `0.10.8` 并链接本索引 |
-| [../README.md](../README.md) | 仓库根目录总览（双模组入口、安装与开发概览） | 已对齐至 GeoMod `0.10.8` / RaidenMod `0.7.1` |
+| [../README.md](../README.md) | 仓库根目录总览（GeoMod / RaidenMod / GenshinUpdater 入口、安装与开发概览） | 已对齐至 GeoMod `0.10.8` / RaidenMod `0.7.1` / GenshinUpdater `0.2.0` |
 | [../Projects/RaidenMod/README.md](../Projects/RaidenMod/README.md) | 雷电影模组安装、机制与版本变更说明 | 已对齐至 `0.7.1` |
 | [../Design/Balance.md](../Design/Balance.md) | 岩庭（钟离）数值核对与竞品模组抽样参考 | 参考基线文档 |
 | [../Design/联动测试.md](../Design/联动测试.md) | 钟离单人结算、组合数值判断与 `sweep.csv` 复核口径 | 历史测试口径说明 |

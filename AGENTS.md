@@ -22,7 +22,8 @@
 
 ## 2. 当前状态（2026-12-18）
 
-- 当前版本：**0.10.8**（RaidenMod 同步为 **0.7.1**）。`Projects\GeoMod\GeoMod.csproj` 的 `<Version>` 与 `GeoMod.json` 的 `version` 必须一致。
+- 当前版本：GeoMod **0.10.8**、RaidenMod **0.7.1**、**GenshinUpdater `0.2.0`**（自动更新门禁 Mod，零 `RitsuLib` 依赖）。各模组的 `.csproj` `<Version>` 与 `<ModId>.json` `version` 必须一致。
+- **自动更新体系已上线并实测通过（`beta-20261218-02`，`schema_version: 2`）**：客户端 `Projects/GenshinUpdater` 启动时全屏强制校验所有受管 Mod 文件级 SHA-256（未变动的 `.pck` 自动跳过 0 流量），主站 `https://sts2.zcsb.ltd/manifest.json` 实时签发腾讯云 COS 私有桶 5 分钟预签名链接（实测 73.9~89.2 Mbps），`lighthouse` 自动兜底并回退 GitHub Release；详见 [docs/UPDATER_DESIGN.md](docs/UPDATER_DESIGN.md)。
 - **0.10.8** 新增 `EventArt/*.png`（6 张宽幅事件背景：`Bell`、`Dial`、`Kiln`、`Ledger`、`MintVault`、`NorthBank`）、`StoryArt.cs`（`NEventLayout.SetEvent` 全出血适配补丁）及 `EventPreview.cs` 预览入口；`Tests/check.cjs` 已纳入 6 张宽幅事件背景尺寸与唯一性校验。尚待实机验证不同分辨率窗口缩放与 5 选项排版。
 - **0.10.7** 黄金屋五名敌人新增待机呼吸、衣摆、受击、蓄力、近战位移、施法及逐段攻击特效。EnemyScore.cs 处理时间，EnemyPoses.cs 处理六张动作图集与脚底锚点，EnemyEffects.cs 绘制特效。公子第一阶段 FLASH 和 SURGE 用 GoldArt/lance.png 的凝固态细长双头枪，RiverSpear.cs 仅在挥动路径添加短水线与飞沫。用户明确要求避免粗大水流覆盖枪体。保留原鲸鱼和转阶段机制。
 - 0.10.7 已完成 Tests/check.cjs、五名敌人36个行动取样与回位、test095 含五条悟的 [Mint] PASS、预览渲染1097帧及正式安装包校验。日志关键行保存在 work/changes-0.10.7/Tests/verified.txt。安装前备份 backup-20261218082252286。预览入口用 ENEMY_RENDER=1、GEO_RENDER 和 ENCODE_PATH。未完整手打或实机联机，下一步关注多目标时的特效位置和连击节拍。无界面测试有缺少动画节点与退出资源警告。
@@ -59,9 +60,18 @@
 4. **不要删除 `ResetStaleMapNodes` 对 `NMapScreen.SetMap` 的前缀补丁**。没有它时，A10 下“双首领幕 → 无第二首领的其他 Mod 幕 → 黄金屋”会在原版地图界面清理旧节点时黑屏。
 5. `DuelGold` / `GoldEncounter` 继承 `IModEncounterActValidity.IsValidForAct => false`，不要把它们放进普通/共享遭遇随机池；测试会检查阶段遭遇池未被污染。
 6. 不要手改生成物 `Catalog.g.cs`、`Localization\*.json`；修改 `cards.tsv`、`items.tsv`、`encounters.json`、`terms.json` 等源后运行 `generate.cjs`。
-7. `#if GEO_TEST` 下的 `GoldTest.cs`、`Smoke.cs`、`Synergy.cs`、`RigTest.cs` 只用于 `GeoTest=True` 测试构建；正式 `GeoTest=False` 不得带入测试入口。
+7. `#if GEO_TEST` 下的 9 个测试/预览文件（`GeoMod.csproj` 排除列表：`Smoke.cs`、`Synergy.cs`、`GoldTest.cs`、`EventChecks.cs`、`UpgradeTest.cs`、`RigTest.cs`、`EnemyPreview.cs`、`EventPreview.cs`、`FoePreview.cs`）只用于 `GeoTest=True` 测试构建；正式 `GeoTest=False` 不得带入测试入口。
 8. 部署前必须确认 `SlayTheSpire2` 进程已关闭。不要删除已安装目录的 `.geo-managed` 标记或覆盖用户本地 `effects.json`；部署只覆盖 `GeoMod.dll`、`GeoMod.json`、`GeoMod.pck`。
 9. 不要修改五条悟 Mod 的文件；兼容应由钟离 Mod 侧负责。
+10. **【硬约束】新增 Mod 包必须同步修改发版脚本与文档**：`GenshinUpdater` 客户端与 `Tools/UpdaterServer` 中转服务端均为 `manifest.json` 清单驱动，新增 Mod 时**无需修改**客户端或服务端代码；但**必须**同步修改 `Tools/Release/publish.ps1` 的全部 7 处登记点：
+    1. `$supportedMods` 白名单（L387）与默认 `$Mods` 列表（L388-392）；
+    2. `Get-ModProjectDir`（L90-98）与 `Get-ModFileNames`（L100-108）；
+    3. `Get-PreserveFiles`（L110-118，供 schema v1）与 **`Test-PreserveIfExists`（L120-123，供 schema v2 生成 `preserve_if_exists`）**；
+    4. `Resolve-ArtifactFiles` 的候选产物目录 switch（L274-296）；
+    5. 构建 switch（L489-493），以及按需补充内容校验入口 `Invoke-ContentChecks`（L228-253）与元数据校验 `Read-ModMetadata`（L154-167）；
+    6. 若新 Mod 需设为可选（`required: false`），需同步将 `publish.ps1` L549/L566 中当前硬编码的 `required = $true` 改为按 Mod 查表；
+    7. 同步更新 `README.md`、`docs/ARCHITECTURE.md`、`docs/WORKFLOW.md`、`docs/HANDOFF.md`。未登记的新 Mod 将无法进入自动更新分发链路。
+11. **【硬约束】发版与安全边界**：严禁将腾讯云 COS 密钥、GitHub Token、Webhook/Admin Token 或代理订阅链接写入仓库代码、文档或提交记录；所有发版必须通过 `Test-PreserveIfExists`（v2）保护分发配置文件（`effects.json`、`updater.json` 及新 Mod 同类配置），本地标记文件（如 `.geo-managed`）在 v2 不列入分发清单、在 v1 通过 `Get-PreserveFiles` 保护，绝不覆盖。
 
 ## 4. 本机已验证的命令（Windows PowerShell 5.1 可用）
 
@@ -139,6 +149,30 @@ Copy-Item "$root\Output\GeoMod\GeoMod.dll","$root\Output\GeoMod\GeoMod.json","$r
 - 发布 ZIP 结构固定为 `GeoMod/effects.json`、`GeoMod/GeoMod.dll`、`GeoMod/GeoMod.json`、`GeoMod/GeoMod.pck`；新版压缩包名随版本号更新。
 - 正式部署后核对 `Output\GeoMod` 与安装目录三个文件的 SHA-256 一致。
 
+### 自动更新 Mod（`GenshinUpdater`）与标准发版步骤
+
+1. **发版前置核对**：
+   - 各改动 Mod 的 `.csproj` `<Version>` 与 `<ModId>.json` `version` 完全对齐（若改动 `GenshinUpdater`，还需同步 `Projects/GenshinUpdater/Main.cs` 的 `Version` 常量）。
+   - `GeoMod` 必须以 `GeoTest=False` 正式模式编译，严禁带入 `#if GEO_TEST` 测试代码；且已通过对应静态/回归校验。
+   - 若本次包含**新增 Mod 包**，必须先按 §3 第 10 条完成 `Tools/Release/publish.ps1` 的全部登记点。
+2. **生成 `schema_version: 2` 文件级增量发布产物**：
+   - 注意：`publish.ps1` 默认 `-GameDir` / `-RitsuDir` 指向 `E:\Steam\...`，活机（`F:\SteamLibrary\...`）运行时须显式传参；另 `Projects/RaidenMod/build.ps1` 暂不透传 `GameDir`/`RitsuDir`（默认 `F:\...`），在非 `F:\` 机器建议先按 `docs/WORKFLOW.md` §3.1 显式编译，再通过 `-SkipBuild -StagingRoot <暂存目录>` 打包。
+   ```powershell
+   # 示例：先 DryRun 本地核对（按当前机器替换 GameDir / RitsuDir，或使用 -SkipBuild -StagingRoot）
+   ./Tools/Release/publish.ps1 -Channel beta -Tag beta-YYYYMMDD-NN `
+     -GameDir 'F:\SteamLibrary\steamapps\common\Slay the Spire 2' `
+     -RitsuDir 'F:\SteamLibrary\steamapps\workshop\content\2868840\3747602295' -DryRun
+   ```
+   核对 `Output\release\<Tag>\manifest.json` 中每个 Mod 的版本号、文件列表、`preserve_if_exists` 与 SHA-256 无误。
+3. **发布 GitHub Release（资产先传、`manifest.json` 最后上传）**：
+   - **方式 A（已安装并登录 `gh` CLI）**：去掉 `-DryRun` 直接运行 `publish.ps1`；脚本在 `-Channel beta` 下会自动附加 `--prerelease`，并按“先传全部 `assets/*`、最后传 `manifest.json`”顺序执行 `gh release create`；还可追加 `-SyncUrl https://sts2.zcsb.ltd -AdminToken <token>` 上传后立即触发中转同步。
+   - **方式 B（未安装 `gh` CLI 时）**：用 `-DryRun` 生成本地产物后，通过 GitHub Releases API 或网页端创建对应 Tag 的 Release（Beta 通道勾选 Pre-release），先上传 `Output\release\<Tag>\assets\*`，**最后上传 `manifest.json`**。
+4. **同步与端到端验收**：
+   - `lighthouse` 节点（`sts2-updater.service`）默认每 5 分钟通过代理自动拉取最新 Release（或通过 `POST /admin/sync` / 重启服务即时同步），并经广州同地域内网上传至腾讯云 COS 私有桶。
+   - 访问 `https://sts2.zcsb.ltd/health` 确认 `release_tag` 已切至新 Tag 且 `cos_enabled: true`、`last_sync_ok: true`；
+   - 访问 `https://sts2.zcsb.ltd/manifest.json` 确认返回 `schema_version: 2`、`Cache-Control: no-store` 且每个文件条目均带 `path` / `file_name`、COS 预签名 `url` 与 `fallback_url`；
+   - 本地无头回归或断网调试时，可临时设置环境变量 `STS2_UPDATER_BYPASS=1` 跳过客户端强制门禁（`headless` 与 `GEO_SMOKE=1` 已自动跳过）。
+
 ## 5. 多 AI 交接与同步规则
 
 1. **只在 `F:\GPT\STS2-Modding` 的活源码上修改**。Codex、DSH、Claude 等目录里的副本都是交付/快照，不是主编辑目录；若必须先改副本，修改者负责合回并说明。
@@ -157,17 +191,19 @@ Copy-Item "$root\Output\GeoMod\GeoMod.dll","$root\Output\GeoMod\GeoMod.json","$r
 - `Projects\GeoMod\GoldFoe.cs`、`GoldFx.cs`、`GoldRig.cs`：黄金屋敌人、首领、常规特效与立绘。
 - `Projects\GeoMod\GoldWhale.cs`：第三阶段 `WHALE` 的屏幕空间跃击动画 `WhaleStrikeFx`（生产入口 `Play`，预览入口 `#if GEO_TEST Preview`）。
 - `Projects\GeoMod\GoldTest.cs`：`#if GEO_TEST` 下的黄金屋全套无界面测试与阶段顺序回归测试。
-- `Projects\GeoMod\Main.cs`：模组入口；初始化 RitsuLib 注册、商店/火堆补丁、`GoldRoad.Install()`。
+- `Projects\GeoMod\Main.cs`：模组入口；初始化 RitsuLib 注册、`StoryArt` / 商店 / 火堆补丁、`GoldRoad.Install()`。
 - `Projects\GeoMod\Localization\acts.json`：黄金屋标题本地化键 `GEO_GOLD.title`。
 - `Tests\check.cjs`：内容生成与包索引校验。
 - `Output\test095`：测试环境（不随发布 ZIP 分发）。
 
 ## 7. 同步状态（本次维护时填写）
 
-- [x] 修复源码已写入活项目 `F:\GPT\STS2-Modding\Projects\GeoMod`
-- [x] 本轮通过 test095 黄金屋回归、五名敌人36个行动检查和1097帧预览
-- [x] 正式构建并部署到游戏 `mods\GeoMod`
-- [x] `GeoMod-0.10.7.zip` 已同步到 Codex `outputs\`
-- [x] 本说明已同步到活项目根、Codex 会话根、DSH 仓库根
-- [x] 本次变更源码已同步到 Codex `work\changes-0.10.7\`
+### 当前基线（2026-12-18 — GeoMod `0.10.8` / RaidenMod `0.7.1` / GenshinUpdater `0.2.0`）
+- [x] `GeoMod`（`GeoTest=False/True`）、`RaidenMod`、`GenshinUpdater` 均已在 `.NET 9.0.321` + 真实游戏 DLL 环境下编译通过（0 警告 0 错误）
+- [x] 自动更新体系（`beta-20261218-02`、`schema_version: 2` 文件级增量 + 腾讯云 COS 私有桶 5 分钟动态预签名）已部署至 `lighthouse` 并通过端到端实测
+- [x] 文档体系（`AGENTS.md`、`README.md`、`docs/*`）已对齐最新基线与新增 Mod 发版约束
+
+### 历史记录（GeoMod `0.10.7` 活机归档）
+- [x] `0.10.7` 源码已写入活项目 `F:\GPT\STS2-Modding\Projects\GeoMod`，通过 test095 黄金屋回归、五名敌人 36 个行动检查与 1097 帧预览
+- [x] `GeoMod-0.10.7.zip` 与 `work\changes-0.10.7\` 已归档至 Codex 交付目录
 

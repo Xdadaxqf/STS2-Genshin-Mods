@@ -1,19 +1,20 @@
-# 自动更新系统架构设计（GenshinUpdater + Lighthouse 中转）
+# 自动更新系统架构设计（GenshinUpdater + Lighthouse 中转 + 腾讯云 COS）
 
-> 本文档定义 `STS2-Genshin-Mods` 的强制自动更新体系，面向内部 Beta 联机测试与后续正式分发，确保所有联机玩家的 Mod 版本严格一致。
+> 本文档定义 `STS2-Genshin-Mods` 已上线实测的强制自动更新体系（当前协议版本 **`schema_version: 2`**，向下兼容 `schema_version: 1`），面向内部 Beta 联机测试与后续正式分发，确保所有联机玩家的 Mod 文件哈希严格一致。
 
 ---
 
-## 1. 设计目标与约束
+## 1. 设计目标与核心特性
 
-1. **联机版本强一致（强制门禁）**：启动游戏后自动检查最新清单；若存在新版本或缺少必需 Mod，自动全屏遮罩阻断进入游戏，自动下载、校验并重启应用更新，未完成更新前不允许开始游戏。
-2. **零外部 Mod 依赖**：更新 Mod（`GenshinUpdater`）不依赖 `STS2-RitsuLib`，仅依赖 `sts2.dll` 与 `GodotSharp.dll`，且 `affects_gameplay: false`、`has_pck: false`，确保业务 Mod 异常时更新器仍可独立恢复。
-3. **读写彻底解耦**：
-   - 发布侧由开发者显式打包并发布到 GitHub Release（不随未验收的 `commit` 自动发版）。
-   - 中转服务器（`lighthouse` / `zcsb.ltd`）只做 **GitHub Release 异步缓存 + 静态 HTTPS 分发**，不在客户端请求链路中实时编译或阻塞调用 GitHub API。
-4. **Windows 文件锁安全**：采用**两阶段原子替换**（运行中下载校验至暂存区 → 启动独立外部替换脚本 → 退出游戏释放 DLL/PCK 句柄 → 备份旧版 → 白名单替换 → 失败回滚 → 自动重启游戏）。
-5. **严格遵守项目架构红线**：更新 `GeoMod` 等 Mod 时绝不覆盖用户本地配置（如 `effects.json`、`.geo-managed`、`updater.json`）。
-6. **无头测试与应急逃生**：检测到 `DisplayServer == "headless"`、`GEO_SMOKE=1` 或 `STS2_UPDATER_BYPASS=1` 时自动跳过门禁，不影响自动化回归与本地调试。
+1. **联机版本强一致（强制门禁）**：启动游戏后立即挂起全屏模态遮罩阻断操作；逐文件比对全部受管 Mod 的本地 SHA-256，存在缺失或不一致时自动下载校验并重启替换，未通过前不允许开始游戏。
+2. **文件级增量更新（`schema_version: 2`）**：将 `.dll`、`.json`、`.pck` 拆分为独立资产发布。日常仅修改代码时，客户端自动跳过未变动的 100+ MB `.pck` 文件（0 流量）；同时天然支持版本升级与紧急回滚。
+3. **腾讯云 COS 私有桶 + 5 分钟动态预签名**：
+   - COS 存储桶设为**私有读写**，防止公开直链被恶意刷流量；
+   - `lighthouse` 节点经代理从 GitHub Release 拉取并校验后，通过广州同地域内网免费上传至 COS 私有桶；
+   - 玩家请求 `GET /manifest.json` 时，`lighthouse` 实时签发 **5 分钟有效期的 COS 预签名链接**（实测外网下载 73.9~89.2 Mbps），并附带 `lighthouse` 中转与 GitHub Release 两级自动回退。
+4. **零外部 Mod 依赖**：`GenshinUpdater` 不依赖 `STS2-RitsuLib`、`0Harmony.dll` 或 `SmartFormat.dll`，仅引用 `sts2.dll` 与 `GodotSharp.dll`（`has_pck: false`、`affects_gameplay: false`）。
+5. **Windows 文件锁安全与保留文件红线**：运行中流式下载校验至暂存区 → 启动内嵌外部脚本 `apply-update.ps1` → 退出游戏释放句柄 → 备份待替换文件 → 原子覆盖并严格跳过已存在的受保护配置文件（v2 通过 `preserve_if_exists: true` 保护 `effects.json`、`updater.json`；`.geo-managed` 在 v2 非分发文件自然不受触碰、在 v1 通过 `preserve_files` 保护）→ 失败完整回滚 → 自动通过 Steam（`steam://rungameid/2868840`）或原可执行文件重启游戏。
+6. **无头测试与应急逃生**：检测到 `DisplayServer == "headless"`、`GEO_SMOKE=1` 或 `STS2_UPDATER_BYPASS=1` 时自动跳过门禁。
 
 ---
 
@@ -21,128 +22,92 @@
 
 ```mermaid
 flowchart LR
-    subgraph Publish["发布侧（开发者活机）"]
-        A["构建验收通过<br/>GeoMod / RaidenMod / GenshinUpdater"] --> B["Tools/Release/publish.ps1<br/>打包 ZIP + SHA-256 + manifest.json"]
-        B --> C["GitHub Release<br/>(唯一事实源)"]
+    subgraph Publish["发布侧（开发者环境）"]
+        A["编译验收全部 Mod<br/>GeoMod / RaidenMod / GenshinUpdater / 新增 Mod"] --> B["Tools/Release/publish.ps1<br/>生成单文件资产 + SHA-256 + manifest.json (v2)"]
+        B --> C["GitHub Release<br/>(唯一事实源，最后上传 manifest.json)"]
     end
 
-    subgraph Relay["国内中转节点（lighthouse / sts2.zcsb.ltd）"]
-        C -->|"Webhook (HMAC-SHA256)<br/>+ 5分钟定时兜底"| D["Node.js 22 Sync Service<br/>原子拉取 & SHA-256 校验"]
-        D --> E["本地静态缓存目录<br/>manifest.json + assets/"]
-        E --> F["Caddy HTTPS<br/>(Range 断点续传)"]
+    subgraph Relay["国内中转与加速层（lighthouse + 腾讯云 COS）"]
+        C -->|"本地代理自动拉取<br/>Webhook + 5分钟定时兜底"| D["Node.js 24 Sync Service<br/>(Tools/UpdaterServer, 零第三方依赖)"]
+        D -->|"同地域内网直传 + 自动清理旧前缀"| E["腾讯云 COS 私有读写桶<br/>(ap-guangzhou)"]
+        D --> F["Caddy HTTPS<br/>https://sts2.zcsb.ltd"]
     end
 
-    subgraph Client["玩家客户端（GenshinUpdater Mod）"]
-        G["启动游戏 → CanvasLayer(128)<br/>全屏模态强阻断遮罩"] -->|"1. 优先拉取主节点"| F
-        G -.->|"2. 主节点故障自动兜底"| C
-        G --> H["校验版本 → 下载至 _updater_staging<br/>→ 校验 SHA-256"]
-        H --> I["拉起 apply-update.ps1 → 退出游戏<br/>→ 备份/替换/回滚 → 重启 Steam/游戏"]
+    subgraph Client["玩家客户端（GenshinUpdater 0.2.0）"]
+        G["启动游戏 → CanvasLayer(128)<br/>全屏模态强阻断遮罩"] -->|"1. 拉取动态签名 manifest.json"| F
+        G -->|"2. 主源：5 分钟 COS 预签名高速下载"| E
+        G -.->|"3. 回退：lighthouse 静态 / GitHub"| F
+        G --> H["逐文件比对 SHA-256<br/>跳过未变更 .pck，仅下变化文件"]
+        H --> I["拉起 apply-update.ps1 → 退出游戏<br/>→ 备份/原子替换/失败回滚 → 自动重启"]
     end
 ```
 
 ---
 
-## 3. `manifest.json` 协议规范
+## 3. `manifest.json` 协议规范（`schema_version: 2`）
 
-发版时生成并上传至 GitHub Release 资产，中转服务器缓存后会将其中的 `url` 自动重写为中转镜像地址（并保留原始 `fallback_url`）。
+发版脚本按 `<ModId>__<FileName>` 生成扁平资产名并写入 `manifest.json`；`lighthouse` 启用 COS 后每次响应 `GET /manifest.json` 动态签发预签名 `url` 并补充兼容字段 `path` / `file_name` 与 `fallback_url`：
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "channel": "beta",
-  "release_tag": "beta-20261218-01",
-  "published_at": "2026-12-18T10:30:00Z",
+  "release_tag": "beta-20261218-02",
+  "published_at": "2026-12-18T05:32:36Z",
   "min_game_version": "0.115.0",
   "mods": [
-    {
-      "id": "GenshinUpdater",
-      "name": "原神模组自动更新器",
-      "version": "0.1.0",
-      "required": true,
-      "archive_name": "GenshinUpdater-0.1.0.zip",
-      "url": "https://sts2.zcsb.ltd/assets/beta-20261218-01/GenshinUpdater-0.1.0.zip",
-      "fallback_url": "https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/beta-20261218-01/GenshinUpdater-0.1.0.zip",
-      "size": 51200,
-      "sha256": "0123456789abcdef...",
-      "preserve_files": ["updater.json"]
-    },
     {
       "id": "GeoMod",
       "name": "磐契 · 钟离",
       "version": "0.10.8",
       "required": true,
-      "archive_name": "GeoMod-0.10.8.zip",
-      "url": "https://sts2.zcsb.ltd/assets/beta-20261218-01/GeoMod-0.10.8.zip",
-      "fallback_url": "https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/beta-20261218-01/GeoMod-0.10.8.zip",
-      "size": 18432000,
-      "sha256": "abcdef0123456789...",
-      "preserve_files": ["effects.json", ".geo-managed"]
-    },
-    {
-      "id": "RaidenMod",
-      "name": "一心净土 · 雷电影",
-      "version": "0.7.1",
-      "required": true,
-      "archive_name": "RaidenMod-0.7.1.zip",
-      "url": "https://sts2.zcsb.ltd/assets/beta-20261218-01/RaidenMod-0.7.1.zip",
-      "fallback_url": "https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/beta-20261218-01/RaidenMod-0.7.1.zip",
-      "size": 15360000,
-      "sha256": "fedcba9876543210...",
-      "preserve_files": []
+      "files": [
+        {
+          "path": "GeoMod.dll",
+          "file_name": "GeoMod.dll",
+          "asset_name": "GeoMod__GeoMod.dll",
+          "url": "https://<bucket>.cos.<region>.myqcloud.com/assets/beta-20261218-02/GeoMod__GeoMod.dll?q-sign-algorithm=sha1&...",
+          "fallback_url": "https://sts2.zcsb.ltd/assets/beta-20261218-02/GeoMod__GeoMod.dll",
+          "github_url": "https://github.com/Xdadaxqf/STS2-Genshin-Mods/releases/download/beta-20261218-02/GeoMod__GeoMod.dll",
+          "size": 19488256,
+          "sha256": "...",
+          "preserve_if_exists": false
+        },
+        {
+          "path": "effects.json",
+          "file_name": "effects.json",
+          "asset_name": "GeoMod__effects.json",
+          "url": "...",
+          "fallback_url": "...",
+          "github_url": "...",
+          "size": 176,
+          "sha256": "...",
+          "preserve_if_exists": true
+        }
+      ]
     }
   ]
 }
 ```
 
-### ZIP 包目录约定
-每个 Mod 压缩包根目录直接包含该 Mod 的运行文件（或单层 `<ModId>/` 目录，替换脚本自动兼容两种解压结构）：
-- `GeoMod`：`GeoMod.dll`、`GeoMod.json`、`GeoMod.pck`、`effects.json`（仅首次安装复制，已有则保留）
-- `RaidenMod`：`RaidenMod.dll`、`RaidenMod.json`、`RaidenMod.pck`
-- `GenshinUpdater`：`GenshinUpdater.dll`、`GenshinUpdater.json`、`updater.json`（仅首次安装复制，已有则保留）
+- **向下兼容**：客户端 `GenshinUpdater 0.2.0` 与中转服务均同时兼容 `schema_version: 1`（整包 ZIP）与 `schema_version: 2`（`files[]` 文件级增量）。
+- **字段兼容**：客户端同时识别 `path` 与 `file_name`；服务端在动态签发清单时自动补齐 `path`。
 
 ---
 
-## 4. 中转同步服务设计（`Tools/UpdaterServer`）
+## 4. 中转与 COS 同步服务（`Tools/UpdaterServer/`）
 
-运行在 `lighthouse`（Ubuntu + Node.js 22 + Caddy），零第三方 npm 依赖：
-
-| 端点 | 方法 | 作用 |
-|---|---|---|
-| `/manifest.json` | `GET` | 返回当前已验证缓存的 `manifest.json`（`Cache-Control: public, max-age=15`） |
-| `/assets/<tag>/<file>` | `GET` / `HEAD` | 静态下载 Mod 压缩包（支持 `Range` 断点续传，`Cache-Control: public, max-age=31536000, immutable`） |
-| `/health` | `GET` | 健康检查，返回 `status`、当前 `release_tag`、上次同步时间与结果 |
-| `/webhook/github` | `POST` | 接收 GitHub `release` 事件，校验 `X-Hub-Signature-256` 后异步触发同步 |
-| `/admin/sync` | `POST` | 带 `Authorization: Bearer <ADMIN_TOKEN>` 的手动即时同步入口 |
-
-### 高可用与原子性保障
-1. **原子切换**：同步新 Release 时先下载到 `data/tmp/<tag>/` 并逐一校验 `sha256`；全部通过后才原子 `rename` 到 `data/assets/<tag>/` 并替换 `data/manifest.json`。任何网络中断或校验失败都不会污染现有线上缓存。
-2. **定时兜底 + 防并发锁**：除 Webhook 即时触发外，内置定时轮询（默认 5 分钟）防丢消息；同一时刻最多运行一个同步任务（单飞锁）。
-3. **版本保留与清理**：默认保留最近 3 个 Release 的缓存资产，自动清理更早的历史包以节省磁盘。
+运行在 `lighthouse`（Ubuntu + Node.js v24 + Caddy + `systemd`），零第三方 npm 依赖，由 4 个核心模块组成：
+- `config.js`：环境变量加载与严格校验（未配置 `COS_BUCKET` 时自动降级为纯本地静态中转模式）。
+- `cos.js`：零依赖腾讯云 COS v5（`q-sign-algorithm=sha1`）签名、`HEAD`/`PUT`/`DELETE` 对象管理与同地域内网上传支持；当启用 `NODE_USE_ENV_PROXY` 时自动为 COS 域名追加 `NO_PROXY` 绕过代理。
+- `sync.js`：单飞并发锁、GitHub Release 拉取、逐文件 `size` + `SHA-256` 校验、COS 全量上传成功才原子切换 `manifest.json`、保留最近 3 个版本并同步清理旧本地目录与旧 COS 前缀。
+- `server.js`：提供 `/health`（含 `cos_enabled`）、`/manifest.json`（COS 模式返回 `Cache-Control: no-store` 动态预签名）、`/assets/<tag>/<file>`（Range 206 断点续传与路径穿越防护）、`/webhook/github`（HMAC-SHA256 验签）与 `/admin/sync`（Bearer 鉴权）。
 
 ---
 
-## 5. 客户端强制更新状态机（`Projects/GenshinUpdater`）
+## 5. 新增 Mod 扩展机制
 
-```mermaid
-stateDiagram-v2
-    [*] --> CheckBypass: ModInitializer 启动
-    CheckBypass --> Unlocked: headless / GEO_SMOKE=1 / STS2_UPDATER_BYPASS=1
-    CheckBypass --> BlockingOverlay: 正常启动，挂起全屏模态遮罩
-    BlockingOverlay --> FetchingManifest: 请求主站 manifest.json (失败回退 GitHub)
-    FetchingManifest --> ErrorState: 全部端点失败
-    ErrorState --> FetchingManifest: 用户点击「重试」
-    ErrorState --> [*]: 用户点击「退出游戏」
-    FetchingManifest --> Comparing: 解析清单并扫描本地 mods/<id>/<id>.json
-    Comparing --> Unlocked: 所有受管 Mod 版本均一致
-    Comparing --> Downloading: 发现过期或缺失的 Mod
-    Downloading --> ErrorState: 下载失败或 SHA-256 不匹配
-    Downloading --> LaunchingApplier: 全部下载校验完成，写入 apply-plan.json
-    LaunchingApplier --> QuitForApply: 启动外部 apply-update.ps1 并自动退出游戏
-    QuitForApply --> [*]: 外部脚本替换完成后自动重启游戏
-```
-
-### 关键细节
-- **全屏强阻断**：挂载在 `SceneTree.Root` 的 `CanvasLayer`（`Layer = 128`），根节点 `Control` 使用 `MouseFilterEnum.Stop` 覆盖全屏，并在 `_UnhandledInput` / `_Input` 中消费掉快捷键，防止玩家绕过遮罩操作主菜单。
-- **自更新顺序**：若本次既包含 `GenshinUpdater` 自身更新又包含 `GeoMod`/`RaidenMod` 更新，全部一并下载至暂存区，由同一个外部 `apply-update.ps1` 在游戏退出后一次性原子替换。
-- **自动重启**：替换脚本默认通过 `steam://rungameid/2868840` 拉起游戏（确保 Steam 联机鉴权正常），若检测到非 Steam 启动环境则回退为原进程可执行路径。
-- **自动回滚**：外部替换脚本先备份旧目录到 `mods/_updater_backup/<timestamp>/<modId>`；若覆盖过程任何文件写入失败，自动从备份还原并在日志中记录错误。
+- **客户端与服务端 0 改动**：只要新 Mod 出现在 `manifest.json` 的 `mods[]` 中：
+  - `required: true` → 玩家本地缺失时自动建目录完整安装，已有时自动文件级增量同步；
+  - `required: false` → 未安装玩家跳过，已安装玩家自动保持最新。
+- **唯一需改动位置**：发版脚本 [Tools/Release/publish.ps1](../Tools/Release/publish.ps1)（须同步登记 `$supportedMods`、默认 `$Mods`、`Get-ModProjectDir`、`Get-ModFileNames`、`Get-PreserveFiles`、`Test-PreserveIfExists`、`Resolve-ArtifactFiles`、构建 switch，以及如需 `required: false` 时调整硬编码 `required = $true`），详见 [WORKFLOW.md](WORKFLOW.md) §4.3。

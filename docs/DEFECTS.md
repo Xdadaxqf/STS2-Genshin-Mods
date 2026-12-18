@@ -14,8 +14,8 @@
 | [DEF-001](#def-001) | P1 | 文档 / 发布 | 双模组版本号与根目录文档存在多处漂移 | Closed | 2026-12-18 |
 | [DEF-002](#def-002) | P1 | GeoMod 构建 | `build.ps1` 无条件覆写 `DOTNET_ROOT` 且 `extract.ps1` 强依赖外部语音源 | Fixed (Pending Verify) | 2026-12-18 |
 | [DEF-003](#def-003) | P2 | GeoMod & RaidenMod UI | `StoryArt.cs` 缺少 `art.Size` 零值保护且 `Resized` 事件可能重复绑定 | Fixed (Pending Verify) | 2026-12-18 |
-| [DEF-004](#def-004) | P2 | GeoMod 工程配置 | 测试文件在 `GeoMod.csproj` 与 `#if GEO_TEST` 间的隔离方式不统一 | Fixed (Pending Verify) | 2026-12-18 |
-| [DEF-005](#def-005) | P2 | 开发环境 | 当前工作机 `f:\S2mod\repo` 缺少 `.NET 9 SDK` 与游戏依赖，无法本地完整编译回归 | Open | 2026-12-18 |
+| [DEF-004](#def-004) | P2 | GeoMod 工程配置 | 测试文件在 `GeoMod.csproj` 与 `#if GEO_TEST` 间的隔离方式不统一 | Closed | 2026-12-18 |
+| [DEF-005](#def-005) | P2 | 开发环境 | 当前工作机 `f:\S2mod\repo` 已补齐 `.NET 9 SDK` 与 Steam 游戏/RitsuLib，仅缺 `pwsh`/`ffmpeg`/`gh` | Closed | 2026-12-18 |
 | [DEF-006](#def-006) | P3 | 双模组质量保障 | 联机、完整手打流程与 `0.10.8`/`0.7.1` 新视觉尚未完成真人实机验收 | Open | 2026-12-18 |
 
 ---
@@ -51,17 +51,16 @@
 - **修复与待验**：两处 `StoryArt.cs` 均已补齐 `size.X <= 0 || size.Y <= 0` 防护，并引入 `ConditionalWeakTable<NEventLayout, Action>` 在重新绑定前解绑旧回调。待在 `.NET 9` + 游戏环境编译并实机验证事件窗口缩放。
 
 ### DEF-004
-- **级别 / 状态**：`P2` / `Fixed (Pending Verify)`（2026-12-18）
+- **级别 / 状态**：`P2` / `Closed`（2026-12-18）
 - **位置**：`Projects/GeoMod/GeoMod.csproj`（L11）
 - **现象**：`GeoMod.csproj` 仅对 `Smoke.cs;Synergy.cs` 使用了 `Compile Remove`，而 `GoldTest.cs`、`RigTest.cs`、`EventChecks.cs`、`UpgradeTest.cs`、`EnemyPreview.cs`、`EventPreview.cs`、`FoePreview.cs` 依赖文件内 `#if GEO_TEST` 包裹。
-- **修复与待验**：已将上述全部 9 个纯测试/预览文件统一纳入 `Condition="'$(GeoTest)'!='True'"` 的 `Compile Remove`，与 `#if GEO_TEST` 形成双重保险；本机已通过 XML 解析校验，待在 `.NET 9` 环境分别验证 `GeoTest=True` 与 `GeoTest=False` 编译。
+- **验证与关闭记录**：已将上述全部 9 个纯测试/预览文件统一纳入 `Condition="'$(GeoTest)'!='True'"` 的 `Compile Remove`，并已在 `.NET SDK 9.0.321` + 真实游戏 DLL 下分别验证 `GeoTest=True` 与 `GeoTest=False` 编译（均 0 警告 0 错误）。
 
 ### DEF-005
-- **级别 / 状态**：`P2` / `Open`
+- **级别 / 状态**：`P2` / `Closed`（2026-12-18）
 - **位置**：当前工作区 `f:\S2mod\repo` 与本机运行环境
-- **现象**：本机缺少 `.NET 9 SDK`（仅 `8.0.425`）、`pwsh`、`ffmpeg` 及《杀戮尖塔 2》/ `STS2-RitsuLib` 目录，且与 `AGENTS.md` 所指活机路径 `F:\GPT\STS2-Modding` 不同。
-- **影响**：本机无法直接执行 `dotnet build`、完整 `GeoMod` PCK 重打包及无界面实机回归。
-- **缓解措施**：明确记录在 [HANDOFF.md](HANDOFF.md) 与 [WORKFLOW.md](WORKFLOW.md)；需编译或跑回归时在活机执行，或在本机补装 `.NET 9 SDK` 并配置 `-p:GameDir=... -p:RitsuDir=...`。
+- **现象**：初期工作机缺少 `.NET 9 SDK` 且未定位本地 Steam 游戏/RitsuLib 目录。
+- **验证与关闭记录**：已安装 `.NET SDK 9.0.321` 并定位本机 `E:\Steam\steamapps\common\Slay the Spire 2` 与 `RitsuDir`，全部三个 Mod 编译与中转 20 项单测均在本机实测通过；剩余非阻断工具缺口（`pwsh`/`ffmpeg`/`gh`）已如实记录在 [WORKFLOW.md](WORKFLOW.md) §1.2 与 [HANDOFF.md](HANDOFF.md)。
 
 ### DEF-006
 - **级别 / 状态**：`P3` / `Open`

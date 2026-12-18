@@ -18,6 +18,22 @@
 
 ## 2. 审查记录明细
 
+### `REV-20261218-02` — 自动更新体系与发版约束高标准文档交叉审查（Qoder Cn CLI `DeepSeek-Flash`）
+
+- **审查日期**：2026-12-18
+- **审查执行方**：Qoder Cn CLI（`DeepSeek-Flash` 只读交叉审计）+ Antigravity 逐条修正复核
+- **审查范围**：`AGENTS.md`、`README.md`、`docs/INDEX.md`、`docs/ARCHITECTURE.md`、`docs/WORKFLOW.md`、`docs/UPDATER_DESIGN.md`、`docs/HANDOFF.md`，交叉核对全部 3 个 Mod `.csproj`/`.json`、`Tools/Release/publish.ps1` 与 `Tools/UpdaterServer/*`。
+- **首轮结论与闭环**：首轮发现 **0 项 P0、6 项 P1、9 项 P2**（版本号、相对链接、20 项服务端单测、零密钥泄露红线均一次通过），**全部 P1 与主要 P2 发现项已于同日逐条修复关闭**：
+  - **P1-1（已修）**：补全新增 Mod 在 `Tools/Release/publish.ps1` 中的全部登记点（`$supportedMods`、默认 `$Mods`、`Get-ModProjectDir`、`Get-ModFileNames`、`Get-PreserveFiles`、**`Test-PreserveIfExists`**、`Resolve-ArtifactFiles`、构建 switch 及 `required` 硬编码说明）。
+  - **P1-2（已修）**：调整 `publish.ps1` L707 `$uploadList` 使 `assets/*` 先传、`manifest.json` 最后上传；文档同步补齐 `gh` CLI 依赖、`-Channel beta` 自动 `--prerelease` 与 `-SyncUrl`/`-AdminToken` 用法。
+  - **P1-3（已修）**：清除 `docs/HANDOFF.md` 旧 `dd34421` / `DEF-001` / 缺 `.NET 9` 残留，并同步关闭 `docs/DEFECTS.md` 中的 `DEF-004` 与 `DEF-005`。
+  - **P1-4（已修）**：修正 `README.md` 安装指引，改 `/releases/latest` 为 `/releases`，明确 `schema_version: 2` 平铺文件 `<ModId>__<FileName>` 手动还原方式与 `-SchemaVersion 1` ZIP 区别。
+  - **P1-5（已修）**：发版与构建命令显式标注 `-GameDir`/`-RitsuDir`，并注明 `Projects/RaidenMod/build.ps1` 的默认 `F:\` 路径前提。
+  - **P1-6（已修）**：更新 `AGENTS.md` §7 同步状态至 `GeoMod 0.10.8` / `RaidenMod 0.7.1` / `GenshinUpdater 0.2.0` / `beta-20261218-02`。
+  - **P2-1 ~ P2-8（已修）**：修正 `git` 实测版本、Node 版本口径、脱敏 `HANDOFF.md` 真实 COS 桶名、移除 `UPDATER_DESIGN.md` v2 示例多余 `preserve_files`、补齐 9 个测试隔离文件与 `StoryArt.cs`、统一“多模组”表述并补齐 `README.md` 命令目录上下文。
+
+---
+
 ### `REV-20261218-01` — 全仓同步后基线审计（`origin/main` @ `dd34421`）
 
 - **审查日期**：2026-12-18

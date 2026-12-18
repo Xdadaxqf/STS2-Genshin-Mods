@@ -1,17 +1,18 @@
 # 项目总体结构说明
 
-> 本文档说明 `STS2-Genshin-Mods` 仓库的整体架构、双模组模块划分、数据驱动生成管线，以及严禁破坏的核心架构红线。
+> 本文档说明 `STS2-Genshin-Mods` 仓库的整体架构、双角色模组 + 自动更新器模块划分、数据驱动生成管线，以及严禁破坏的核心架构红线。
 
 ---
 
 ## 1. 项目定位与技术栈
 
-本项目包含两个可独立安装的《杀戮尖塔 2》（Slay the Spire 2）非官方角色模组：
+本项目包含两个可独立安装的《杀戮尖塔 2》（Slay the Spire 2）非官方角色模组，以及一个配套的联机强制自动更新模组与分发工具链：
 
-| 模组 | 目录 | 角色 | 当前版本 | 核心玩法 |
+| 模组 | 目录 | 定位 / 角色 | 当前版本 | 核心职责 / 玩法 |
 |---|---|---|---|---|
 | **GeoMod** | `Projects/GeoMod` | 磐契 · 钟离（`Warden`） | `0.10.8` | 岩脊共鸣、玉璋护盾、岩能与天星、枪势、契约，以及独立第四幕“黄金屋” |
 | **RaidenMod** | `Projects/RaidenMod` | 一心净土 · 雷电影（`Narukami`） | `0.7.1` | 积攒愿力释放无想的一刀、雷眼追击、一心净土寄存与反制 |
+| **GenshinUpdater** | `Projects/GenshinUpdater` | 联机自动更新门禁 | `0.2.0` | 启动时全屏模态阻断校验，支持 `schema_version: 2` 文件级 SHA-256 增量下载、腾讯云 COS 预签名高速分发与退出后原子替换（零 `RitsuLib` 依赖） |
 
 - **运行基线**：《杀戮尖塔 2》 `>= 0.115.0`、依赖 `STS2-RitsuLib`（本机实测 `0.6.23`，构建引用 `0.114.0` ABI 兼容层）。
 - **技术栈**：C# / `.NET 9.0`（GodotSharp + Harmony + RitsuLib）、Node.js（内容代码生成、PCK 打包、静态与逻辑校验）、PowerShell（图集位图转换、音频切片、构建与部署）。
@@ -23,7 +24,7 @@
 ```text
 repo/
 ├── AGENTS.md                 # 多 AI 协作与活机部署公共说明（偏 GeoMod）
-├── README.md                 # 仓库根目录说明（目前为 GeoMod 视角）
+├── README.md                 # 仓库根目录总览（GeoMod / RaidenMod / GenshinUpdater）
 ├── build.ps1                 # GeoMod 一键构建/测试构建/部署脚本
 ├── .gitignore                # 忽略 bin/obj/dist/Output/Tools/素材/*.pck/*.dll/*.zip
 ├── Design/                   # 数值与联动设计参考
@@ -31,7 +32,11 @@ repo/
 │   └── 联动测试.md           # 钟离单人结算与 sweep.csv 复核口径
 ├── Projects/
 │   ├── GeoMod/               # 钟离模组源码、数据表、美术底稿与生成脚本
-│   └── RaidenMod/            # 雷电影模组源码、JSON 数据、美术底稿与生成/校验脚本
+│   ├── RaidenMod/            # 雷电影模组源码、JSON 数据、美术底稿与生成/校验脚本
+│   └── GenshinUpdater/       # 自动更新门禁模组源码（C# / .NET 9 + apply-update.ps1）
+├── Tools/
+│   ├── UpdaterServer/        # lighthouse 中转同步与腾讯云 COS 预签名服务（Node.js 24 零依赖）
+│   └── Release/              # 统一发版打包脚本（publish.ps1，生成 schema v2 文件级清单）
 ├── Tests/                    # GeoMod 静态校验与回归基线
 │   ├── check.cjs             # 目录、稀有度、操作码、术语、事件、PCK 与图集校验
 │   ├── report.cjs            # 解析无界面测试日志并生成 sweep.csv / combo.txt
@@ -117,7 +122,9 @@ flowchart LR
 2. **黄金屋必须使用独立 `GoldenHouseAct`**：禁止通过克隆上一阶段生成黄金屋，否则会与五条悟 Mod（`ShinjukuAct`）等第三方扩层 Mod 冲突。
 3. **保留 `GoldRoad.ResetStaleMapNodes` 前缀补丁**：防止 A10 双首领幕后经由单首领 Mod 幕切入黄金屋时，`NMapScreen.SetMap` 释放已销毁节点导致黑屏。
 4. **黄金屋遭遇不得污染随机池**：`DuelGold` / `GoldEncounter` 必须保持 `IsValidForAct => false`。
-5. **严格隔离测试代码**：正式构建（`GeoTest=False`）不得带入 `Smoke.cs`、`Synergy.cs` 及 `#if GEO_TEST` 下的测试/预览入口。
+5. **严格隔离测试代码**：正式构建（`GeoTest=False`）不得带入 `GeoMod.csproj` 排除的 9 个测试/预览文件（`Smoke.cs`、`Synergy.cs`、`GoldTest.cs`、`EventChecks.cs`、`UpgradeTest.cs`、`RigTest.cs`、`EnemyPreview.cs`、`EventPreview.cs`、`FoePreview.cs`）及 `#if GEO_TEST` 入口。
 6. **禁止手改生成物**：不要直接编辑 `Catalog.g.cs`、`Projects/GeoMod/Localization/*.json`、`Projects/RaidenMod/Catalog.cs`。
 7. **部署安全边界**：部署前必须确认 `SlayTheSpire2` 已关闭；不得删除 `.geo-managed` 标记，也不得覆盖用户已有的本地 `effects.json`。
 8. **兼容原则**：与其他 Mod（如五条悟 Mod）的兼容均在本仓库内解决，不修改第三方 Mod 文件。
+9. **新增 Mod 必须同步登记发版脚本**：`GenshinUpdater` 客户端与 `Tools/UpdaterServer` 服务端均为清单驱动，无需为新 Mod 改代码；但**必须**在 `Tools/Release/publish.ps1` 中同步登记 `$supportedMods`、默认 `$Mods`、`Get-ModProjectDir`、`Get-ModFileNames`、`Get-PreserveFiles`、`Test-PreserveIfExists`（v2 保留标记）、`Resolve-ArtifactFiles`、构建 switch（及按需调整 `required`），并同步更新文档体系。
+10. **更新器零依赖与密钥安全边界**：`GenshinUpdater` 保持零 `STS2-RitsuLib` / `0Harmony` 依赖；严禁将腾讯云 COS 密钥、GitHub Token、Webhook/Admin Token 或代理订阅链接写入仓库或日志。
